@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>STAGE 3: RETRO PIXEL - HYPER WARIO-6</title>
+  <style>
+    :root {
+      --bg: #070510;
+      --yellow: #ffe600;
+      --cyan: #00f5ff;
+      --pink: #ff007f;
+      --lime: #00ff88;
+      --orange: #ff7700;
+      --red: #ff2a55;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #030208;
+      font-family: 'Courier New', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', monospace, sans-serif;
+      color: #fff;
+      touch-action: none;
+    }
+
+    .stage-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 460px;
+      margin: 0 auto;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #231438 0%, #090616 70%, #04030a 100%);
+    }
+
+    @media (min-width: 520px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .stage-shell {
+        height: min(94dvh, 860px);
+        border-radius: 32px;
+        border: 2px solid rgba(255, 230, 0, 0.65);
+        box-shadow: 0 0 50px rgba(255, 230, 0, 0.25), inset 0 0 30px rgba(255, 0, 127, 0.15);
+      }
+    }
+
+    /* ブラウン管CRTスキャンライン演出 */
+    .crt-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.22) 0px,
+        rgba(0, 0, 0, 0.22) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* 上部HUD */
+    .hud-top {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 6px) + 8px);
+      left: 12px;
+      right: 12px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(18, 12, 34, 0.88);
+      border: 1.5px solid var(--yellow);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--yellow);
+      box-shadow: 0 0 12px rgba(255, 230, 0, 0.35);
+      text-decoration: none;
+    }
+    .btn-back { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+    .btn-back:active { transform: scale(0.92); }
+
+    .hearts-box {
+      display: flex;
+      gap: 3px;
+      font-size: 18px;
+      filter: drop-shadow(0 0 8px rgba(255, 0, 127, 0.7));
+    }
+
+    /* ボスHP */
+    .boss-hud {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 6px) + 45px);
+      left: 14px;
+      right: 14px;
+      z-index: 24;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .boss-hud.active { display: flex; }
+    .boss-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--yellow);
+      text-shadow: 0 0 8px var(--orange);
+    }
+    .boss-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: rgba(0, 0, 0, 0.8);
+      border: 1.5px solid var(--yellow);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .boss-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #ff0055, #ff8800, #ffe600);
+      transition: width 0.12s ease-out;
+    }
+
+    /* レトロアーケード画面キャンバス領域 */
+    .arcade-bezel {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 6px) + 78px);
+      bottom: calc(env(safe-area-inset-bottom, 8px) + 34px);
+      left: 10px;
+      right: 10px;
+      z-index: 5;
+      border-radius: 20px;
+      border: 2.5px solid rgba(255, 230, 0, 0.55);
+      box-shadow: 0 0 25px rgba(255, 230, 0, 0.2), inset 0 0 30px rgba(0, 0, 0, 0.9);
+      background: #05040d;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    /* 指令カットイン */
+    .command-banner {
+      position: absolute;
+      top: 20%;
+      left: 8px;
+      right: 8px;
+      z-index: 26;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.4);
+      transition: opacity 0.14s ease, transform 0.2s cubic-bezier(0.18, 1.4, 0.4, 1);
+    }
+    .command-banner.show { opacity: 1; transform: scale(1); }
+    .command-banner.mini {
+      top: calc(env(safe-area-inset-top, 6px) + 40px);
+      opacity: 0.95;
+      transform: scale(0.55);
+    }
+    .cmd-main {
+      display: inline-block;
+      padding: 6px 20px;
+      border-radius: 16px;
+      background: rgba(12, 8, 28, 0.92);
+      border: 2.5px solid var(--yellow);
+      font-size: clamp(27px, 7.8vw, 38px);
+      font-weight: 900;
+      color: var(--yellow);
+      text-shadow: 0 0 14px var(--orange), 0 4px 0 #000;
+      box-shadow: 0 0 28px rgba(255, 230, 0, 0.55);
+    }
+    .cmd-sub {
+      margin-top: 5px;
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 6px #000, 0 0 8px #000;
+    }
+
+    /* 判定テキスト */
+    .judge-popup {
+      position: absolute;
+      inset: 0;
+      z-index: 28;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.14s, transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    .judge-popup.show { opacity: 1; transform: scale(1); }
+    .judge-text {
+      font-size: 48px;
+      font-weight: 900;
+      font-style: italic;
+      text-shadow: 0 0 25px currentColor, 0 5px 0 #000;
+    }
+
+    /* 下部タイマー */
+    .timer-wrap {
+      position: absolute;
+      bottom: calc(env(safe-area-inset-bottom, 8px) + 10px);
+      left: 14px;
+      right: 14px;
+      z-index: 25;
+      pointer-events: none;
+    }
+    .timer-track {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 230, 0, 0.7);
+      overflow: hidden;
+      box-shadow: 0 0 14px rgba(255, 230, 0, 0.35);
+    }
+    .timer-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--lime), var(--yellow), var(--orange), var(--red));
+      transform-origin: left center;
+    }
+
+    /* オーバーレイ画面 */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: rgba(8, 5, 18, 0.9);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      text-align: center;
+    }
+    .overlay-screen.active { display: flex; }
+
+    .tag-chip {
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(255, 230, 0, 0.16);
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      margin-bottom: 10px;
+    }
+
+    .big-title {
+      font-size: clamp(28px, 8vw, 38px);
+      font-weight: 900;
+      font-style: italic;
+      background: linear-gradient(90deg, #ffe600, #ff7700, #ff007f, #00f5ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 16px rgba(255, 230, 0, 0.55));
+      margin-bottom: 10px;
+    }
+
+    .desc-box {
+      font-size: 13px;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.86);
+      margin-bottom: 20px;
+      max-width: 340px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      max-width: 290px;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(90deg, var(--yellow), var(--orange));
+      color: #140800;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(255, 200, 0, 0.6);
+      transition: transform 0.12s;
+    }
+    .btn-primary:active { transform: scale(0.95); }
+
+    .btn-secondary {
+      margin-top: 12px;
+      width: 100%;
+      max-width: 290px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .cipher-reward-card {
+      width: 100%;
+      max-width: 320px;
+      margin: 14px 0 20px;
+      padding: 16px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(255, 230, 0, 0.25), rgba(255, 0, 127, 0.22));
+      border: 2px solid var(--yellow);
+      box-shadow: 0 0 35px rgba(255, 230, 0, 0.55);
+    }
+    .cipher-reward-label { font-size: 12px; font-weight: 900; color: var(--yellow); margin-bottom: 6px; }
+    .cipher-reward-char { font-size: 46px; font-weight: 900; color: #fff; text-shadow: 0 0 20px var(--yellow); }
+
+    .flash-damage { animation: dmgFlash 0.35s ease; }
+    @keyframes dmgFlash {
+      0%, 100% { box-shadow: inset 0 0 0 rgba(255, 0, 80, 0); }
+      40% { box-shadow: inset 0 0 95px rgba(255, 0, 80, 0.88); }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-shell" id="stageShell">
+    <div class="crt-overlay"></div>
+
+    <!-- 上部HUD -->
+    <header class="hud-top">
+      <a href="menu.html" class="hud-pill btn-back" id="backMenuTop">◀ MENU</a>
+      <div class="hud-pill" id="roundBadge">1UP // ROUND 1/8</div>
+      <div class="hearts-box" id="heartsBox">❤️❤️❤️❤️</div>
+    </header>
+
+    <!-- ボスHP -->
+    <div class="boss-hud" id="bossHud">
+      <div class="boss-label">
+        <span>👾 KING INVADER DX (8-BIT BOSS)</span>
+        <span id="bossHpText">HP 100%</span>
+      </div>
+      <div class="boss-bar-bg">
+        <div class="boss-bar-fill" id="bossBarFill"></div>
+      </div>
+    </div>
+
+    <!-- アーケードモニター -->
+    <div class="arcade-bezel" id="bezelEl">
+      <canvas id="gameCanvas" width="360" height="520"></canvas>
+    </div>
+
+    <!-- 指令バナー -->
+    <div class="command-banner" id="commandBanner">
+      <div class="cmd-main" id="cmdMain">打ち返せ！</div>
+      <div class="cmd-sub" id="cmdSub">左右ドラッグで移動</div>
+    </div>
+
+    <!-- 成否ポップ -->
+    <div class="judge-popup" id="judgePopup">
+      <div class="judge-text" id="judgeText">1UP!!</div>
+    </div>
+
+    <!-- タイマー -->
+    <div class="timer-wrap" id="timerWrap" style="opacity:0;">
+      <div class="timer-track">
+        <div class="timer-fill" id="timerFill"></div>
+      </div>
+    </div>
+
+    <!-- スタート画面 -->
+    <section class="overlay-screen active" id="startScreen">
+      <div class="tag-chip">STAGE 03 // 8-BIT NEON ARCADE</div>
+      <h1 class="big-title">RETRO PIXEL</h1>
+      <p class="desc-box" id="startDesc">
+        ブロック崩し・インベーダー・パックマン風迷路・フロッガー・落ち物パズルなど<strong>名作レトロゲーム全20種</strong>を連続攻略し、<strong>巨大8bitボス</strong>を撃破せよ！
+      </p>
+      <button class="btn-primary" id="startBtn" type="button">🪙 INSERT COIN (START!)</button>
+      <a href="menu.html" class="btn-secondary" id="startBackBtn">メニューへ戻る</a>
+    </section>
+
+    <!-- 幕間画面 -->
+    <section class="overlay-screen" id="interScreen" style="background: rgba(8, 5, 18, 0.72);">
+      <div class="tag-chip" id="interTag">PLAYER 1 READY</div>
+      <div class="big-title" id="interTitle">STAGE GO!</div>
+      <p class="desc-box" id="interSub" style="margin-bottom:0;"></p>
+    </section>
+
+    <!-- ゲームオーバー -->
+    <section class="overlay-screen" id="gameOverScreen">
+      <div class="tag-chip" style="border-color:var(--red); color:var(--red);">CONTINUE?</div>
+      <div class="big-title" style="background:linear-gradient(90deg,#ff2a55,#ff9900); -webkit-background-clip:text;">GAME OVER</div>
+      <p class="desc-box">コインを投入して何度でもコンティニュー可能！</p>
+      <button class="btn-primary" id="retryBtn" type="button">🪙 CONTINUE !!</button>
+      <a href="menu.html" class="btn-secondary" id="goBackBtn">メニューへ戻る</a>
+    </section>
+
+    <!-- ステージクリア＆暗号3番目発表 -->
+    <section class="overlay-screen" id="clearScreen">
+      <div class="tag-chip" style="border-color:var(--lime); color:var(--lime);">HIGH SCORE!! STAGE 3 CLEAR</div>
+      <div class="big-title">ARCADE MASTER!!</div>
+      <div class="cipher-reward-card">
+        <div class="cipher-reward-label">🔑 暗号の3番目を獲得！</div>
+        <div class="cipher-reward-char" id="cipherCharDisplay">？</div>
+      </div>
+      <p class="desc-box" style="margin-bottom:16px;">メニュー画面のスロット3に自動記録されました！</p>
+      <a href="menu.html" class="btn-primary" id="clearMenuBtn" style="text-decoration:none; display:inline-block;">🏆 メニューへ戻る</a>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. menu.html 自動暗号・進行データ連携（編集不要）
+    // =========================================================================
+    const STAGE_ID = 3;
+    const STORAGE_MASK_KEY = "hyper_wario6_mask";
+    const STORAGE_CHUNKS_KEY = "hyper_wario6_chunks";
+    const SALT = 0x5A;
+
+    function deobfuscate(hex) {
+      if (!hex || hex.length % 2 !== 0) return "";
+      try {
+        const bytes = new Uint8Array(hex.length / 2);
+        for (let i = 0; i < bytes.length; i++) {
+          const b = parseInt(hex.substr(i * 2, 2), 16);
+          bytes[i] = (b ^ (SALT + ((i * 13) & 0xff))) & 0xff;
+        }
+        return new TextDecoder().decode(bytes);
+      } catch (e) { return ""; }
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let clearedMask = parseInt(urlParams.get("p") || "0", 10) || 0;
+    try { clearedMask |= parseInt(localStorage.getItem(STORAGE_MASK_KEY) || "0", 10) || 0; } catch (e) {}
+
+    function resolveStageCipher() {
+      const urlKey = urlParams.get("k");
+      if (urlKey) return deobfuscate(urlKey);
+      try {
+        const raw = localStorage.getItem(STORAGE_CHUNKS_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (arr && arr[STAGE_ID - 1]) return deobfuscate(arr[STAGE_ID - 1]);
+        }
+      } catch (e) {}
+      return "";
+    }
+
+    const stageCipherChar = resolveStageCipher();
+    function syncMenuLinks() {
+      const href = `menu.html?p=${clearedMask}`;
+      document.getElementById("backMenuTop").href = href;
+      document.getElementById("startBackBtn").href = href;
+      document.getElementById("goBackBtn").href = href;
+      if (!stageCipherChar) {
+        document.getElementById("startDesc").innerHTML =
+          "⚠️ <strong>menu.html</strong> から開くと暗号データが自動連携されます。<br/>このまま全20種のレトロゲームを遊べます！";
+      }
+    }
+    syncMenuLinks();
+
+    // =========================================================================
+    // 2. 8bit チップチューンシンセ効果音（ファミコン・アーケード風）
+    // =========================================================================
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function play8Bit(freq, type = "square", dur = 0.09, slide = null, vol = 0.13) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+
+    const SE = {
+      coin: () => { play8Bit(987.7, "square", 0.07, null, 0.14); setTimeout(() => play8Bit(1318.5, "square", 0.22, null, 0.14), 70); },
+      jump: () => play8Bit(260, "square", 0.14, 780, 0.13),
+      laser: () => play8Bit(1100, "sawtooth", 0.08, 220, 0.12),
+      bounce: () => play8Bit(520, "square", 0.05, 660, 0.13),
+      boom: () => play8Bit(160, "sawtooth", 0.18, 45, 0.18),
+      win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => play8Bit(f, "square", 0.09, null, 0.14), i * 55)),
+      miss: () => {
+        play8Bit(210, "sawtooth", 0.18, 95, 0.2);
+        setTimeout(() => play8Bit(140, "sawtooth", 0.26, 60, 0.2), 130);
+      },
+      speedUp: () => [440, 554, 659, 880, 1174].forEach((f, i) => setTimeout(() => play8Bit(f, "square", 0.08, null, 0.15), i * 55)),
+      bossWarn: () => { for (let i = 0; i < 3; i++) setTimeout(() => play8Bit(300, "sawtooth", 0.22, 140, 0.2), i * 230); },
+      fanfare: () => [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) =>
+        setTimeout(() => play8Bit(f, "square", i === 6 ? 0.5 : 0.12, null, 0.16), i * 110))
+    };
+
+    // =========================================================================
+    // 3. ネオン8bitピクセル描画エンジン（360×520 仮想アーケード解像度）
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = 360, H = 520;
+
+    // 8bitドット絵ビットマップ定義
+    const SPRITES = {
+      invader: [
+        "..1.....1..",
+        "...1...1...",
+        "..1111111..",
+        ".11.111.11.",
+        "11111111111",
+        "1.1111111.1",
+        "1.1.....1.1",
+        "...11.11..."
+      ],
+      ghost: [
+        "..111111..",
+        ".11111111.",
+        "11.111.111",
+        "11..11..11",
+        "1111111111",
+        "1111111111",
+        "11.1111.11",
+        "1...11...1"
+      ],
+      frog: [
+        ".11....11.",
+        "1111111111",
+        ".11111111.",
+        "..111111..",
+        ".11111111.",
+        "11.1111.11",
+        "1........1"
+      ],
+      ship: [
+        "....1....",
+        "...111...",
+        "..11111..",
+        ".11.1.11.",
+        "111111111",
+        "1..1.1..1"
+      ],
+      duck: [
+        ".....111.",
+        "....11111",
+        "11..111..",
+        ".111111..",
+        "..1111...",
+        "...1.1..."
+      ]
+    };
+
+    function drawPixelSprite(mat, cx, cy, scale = 4, color = "#00f5ff") {
+      const rows = mat.length;
+      const cols = mat[0].length;
+      const startX = cx - (cols * scale) / 2;
+      const startY = cy - (rows * scale) / 2;
+      ctx.fillStyle = color;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (mat[r][c] === "1") {
+            ctx.fillRect(startX + c * scale, startY + r * scale, scale, scale);
+          }
+        }
+      }
+    }
+
+    const particles = [];
+    let shakePower = 0;
+
+    function spawnPixBurst(x, y, color = "#ffe600", count = 20) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 60 + Math.random() * 210;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          s: 4 + Math.floor(Math.random() * 5),
+          color,
+          life: 1
+        });
+      }
+    }
+
+    const bgStars = Array.from({ length: 42 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      sp: 25 + Math.random() * 65,
+      col: ["#ffffff", "#00f5ff", "#ffe600", "#ff007f"][Math.floor(Math.random() * 4)]
+    }));
+
+    // ポインター入力（仮想360x520座標へ自動変換）
+    const ptr = {
+      x: W / 2, y: H / 2,
+      startX: W / 2, startY: H / 2,
+      dx: 0, dy: 0, down: false
+    };
+
+    // =========================================================================
+    // 4. 名作レトロアーケード 全20種のミニゲーム実装
+    // =========================================================================
+    const MICROGAMES = [
+      // 1. ブレイクアウト（ブロック崩し）
+      {
+        cmd: "ブロックを崩せ！", sub: "左右スライドでボールを打ち返せ！", dur: 4.4,
+        init(st) {
+          st.px = W / 2;
+          st.bricks = [];
+          const cols = ["#ff007f", "#ffe600", "#00ff88", "#00f5ff"];
+          for (let i = 0; i < 4; i++) {
+            st.bricks.push({ x: 35 + i * 76, y: 95, w: 66, h: 24, c: cols[i], alive: true });
+          }
+          st.bx = W / 2 + (Math.random() - 0.5) * 80;
+          st.by = 230;
+          st.vx = (Math.random() > 0.5 ? 1 : -1) * 185;
+          st.vy = 250;
+          st.goalHits = 2;
+        },
+        update(st, dt, speed) {
+          if (ptr.down) st.px = Math.max(48, Math.min(W - 48, ptr.x));
+          st.bx += st.vx * speed * dt;
+          st.by += st.vy * speed * dt;
+          if (st.bx < 12 || st.bx > W - 12) { st.vx *= -1; SE.bounce(); }
+          if (st.by < 14) { st.vy = Math.abs(st.vy); SE.bounce(); }
+
+          // パドル反射
+          if (st.vy > 0 && st.by >= 445 && st.by <= 468 && Math.abs(st.bx - st.px) < 56) {
+            st.vy = -Math.abs(st.vy) * 1.05;
+            st.vx = (st.bx - st.px) * 5.2;
+            SE.bounce();
+          }
+          if (st.by > H + 10) { finishMicrogame(false); return; }
+
+          for (const b of st.bricks) {
+            if (b.alive && st.bx > b.x - 8 && st.bx < b.x + b.w + 8 && st.by > b.y - 8 && st.by < b.y + b.h + 8) {
+              b.alive = false;
+              st.vy *= -1;
+              st.goalHits--;
+              SE.boom();
+              spawnPixBurst(b.x + b.w / 2, b.y + 12, b.c, 16);
+              if (st.goalHits <= 0) { finishMicrogame(true); return; }
+            }
+          }
+        },
+        draw(st) {
+          st.bricks.forEach(b => {
+            if (!b.alive) return;
+            ctx.fillStyle = b.c;
+            ctx.fillRect(b.x, b.y, b.w, b.h);
+            ctx.strokeStyle = "#fff";
+            ctx.strokeRect(b.x, b.y, b.w, b.h);
+          });
+          ctx.fillStyle = "#00f5ff";
+          ctx.fillRect(st.px - 48, 452, 96, 14);
+          ctx.fillStyle = "#ffe600";
+          ctx.beginPath();
+          ctx.arc(st.bx, st.by, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      },
+
+      // 2. スペースインベーダー全滅
+      {
+        cmd: "インベーダー撃破！", sub: "左右ドラッグでオート連射！", dur: 4.2,
+        init(st) {
+          st.sx = W / 2;
+          st.dir = 1;
+          st.shotTimer = 0.1;
+          st.bullets = [];
+          st.aliens = [0, 1, 2, 3].map(i => ({ x: 65 + i * 75, y: 115 + (i % 2) * 42, alive: true }));
+        },
+        update(st, dt, speed) {
+          if (ptr.down) st.sx = Math.max(30, Math.min(W - 30, ptr.x));
+          let edge = false;
+          st.aliens.forEach(a => {
+            if (!a.alive) return;
+            a.x += st.dir * 95 * speed * dt;
+            if (a.x < 35 || a.x > W - 35) edge = true;
+          });
+          if (edge) {
+            st.dir *= -1;
+            st.aliens.forEach(a => (a.y += 18));
+          }
+
+          st.shotTimer -= dt;
+          if (st.shotTimer <= 0) {
+            st.shotTimer = 0.24 / speed;
+            SE.laser();
+            st.bullets.push({ x: st.sx, y: 440 });
+          }
+          for (let i = st.bullets.length - 1; i >= 0; i--) {
+            const bl = st.bullets[i];
+            bl.y -= 480 * dt;
+            for (const a of st.aliens) {
+              if (a.alive && Math.hypot(bl.x - a.x, bl.y - a.y) < 26) {
+                a.alive = false;
+                bl.y = -99;
+                SE.boom();
+                spawnPixBurst(a.x, a.y, "#00ff88", 16);
+              }
+            }
+            if (bl.y < 0) st.bullets.splice(i, 1);
+          }
+          if (st.aliens.every(a => !a.alive)) finishMicrogame(true);
+        },
+        draw(st) {
+          st.aliens.forEach(a => {
+            if (a.alive) drawPixelSprite(SPRITES.invader, a.x, a.y, 4, "#00ff88");
+          });
+          st.bullets.forEach(b => {
+            ctx.fillStyle = "#ffe600";
+            ctx.fillRect(b.x - 3, b.y - 10, 6, 18);
+          });
+          drawPixelSprite(SPRITES.ship, st.sx, 458, 4.5, "#00f5ff");
+        }
+      },
+
+      // 3. パックマン風ドットイート
+      {
+        cmd: "エサを食べろ！", sub: "スワイプで曲がりゴースト回避！", dur: 4.3,
+        init(st) {
+          st.px = 70; st.py = 410;
+          st.vx = 175; st.vy = 0;
+          st.dots = [
+            { x: 180, y: 410, ok: true },
+            { x: 290, y: 410, ok: true },
+            { x: 290, y: 240, ok: true },
+            { x: 290, y: 120, ok: true }
+          ];
+          st.ghost = { x: 120, y: 220, vx: 125 };
+          st.t = 0;
+        },
+        update(st, dt, speed) {
+          st.t += dt * 12;
+          st.px = Math.max(28, Math.min(W - 28, st.px + st.vx * speed * dt));
+          st.py = Math.max(40, Math.min(H - 40, st.py + st.vy * speed * dt));
+
+          st.ghost.x += st.ghost.vx * speed * dt;
+          if (st.ghost.x < 50 || st.ghost.x > 230) st.ghost.vx *= -1;
+
+          if (Math.hypot(st.px - st.ghost.x, st.py - st.ghost.y) < 32) {
+            spawnPixBurst(st.px, st.py, "#ff0055", 24);
+            finishMicrogame(false);
+            return;
+          }
+          for (const d of st.dots) {
+            if (d.ok && Math.hypot(st.px - d.x, st.py - d.y) < 28) {
+              d.ok = false;
+              SE.coin();
+              spawnPixBurst(d.x, d.y, "#ffe600", 10);
+            }
+          }
+          if (st.dots.every(d => !d.ok)) finishMicrogame(true);
+        },
+        onSwipe(st, ang) {
+          const sp = 185;
+          if (Math.abs(Math.cos(ang)) > Math.abs(Math.sin(ang))) {
+            st.vx = Math.sign(Math.cos(ang)) * sp; st.vy = 0;
+          } else {
+            st.vx = 0; st.vy = Math.sign(Math.sin(ang)) * sp;
+          }
+        },
+        draw(st) {
+          ctx.strokeStyle = "#2979ff";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(22, 30, W - 44, H - 60);
+          st.dots.forEach(d => {
+            if (!d.ok) return;
+            ctx.fillStyle = "#ffb8ff";
+            ctx.beginPath(); ctx.arc(d.x, d.y, 10, 0, Math.PI * 2); ctx.fill();
+          });
+          drawPixelSprite(SPRITES.ghost, st.ghost.x, st.ghost.y, 4.2, "#ff0055");
+
+          const mouth = Math.abs(Math.sin(st.t)) * 0.65;
+          const baseAng = Math.atan2(st.vy, st.vx);
+          ctx.fillStyle = "#ffe600";
+          ctx.beginPath();
+          ctx.moveTo(st.px, st.py);
+          ctx.arc(st.px, st.py, 20, baseAng + mouth, baseAng + Math.PI * 2 - mouth);
+          ctx.closePath();
+          ctx.fill();
+        }
+      },
+
+      // 4. フロッガー道路渡り
+      {
+        cmd: "道路を渡れ！", sub: "タップで前進！車をよけろ！", dur: 4.3,
+        init(st) {
+          st.fy = 450;
+          st.cars = [
+            { x: 60, y: 360, vx: 175, c: "#ff007f" },
+            { x: 260, y: 270, vx: -205, c: "#00f5ff" },
+            { x: 140, y: 180, vx: 190, c: "#ffe600" }
+          ];
+        },
+        update(st, dt, speed) {
+          for (const c of st.cars) {
+            c.x += c.vx * speed * dt;
+            if (c.x > W + 45) c.x = -45;
+            if (c.x < -45) c.x = W + 45;
+            if (Math.abs(c.y - st.fy) < 26 && Math.abs(c.x - W / 2) < 42) {
+              spawnPixBurst(W / 2, st.fy, "#ff2a55", 26);
+              finishMicrogame(false);
+              return;
+            }
+          }
+        },
+        onDown(st) {
+          SE.jump();
+          st.fy -= 90;
+          if (st.fy <= 95) {
+            spawnPixBurst(W / 2, 90, "#00ff88", 26);
+            finishMicrogame(true);
+          }
+        },
+        draw(st) {
+          ctx.fillStyle = "rgba(0,255,136,0.22)";
+          ctx.fillRect(0, 60, W, 60);
+          ctx.fillStyle = "#00ff88";
+          ctx.font = "bold 18px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("★ GOAL ZONE ★", W / 2, 96);
+
+          [360, 270, 180].forEach(y => {
+            ctx.strokeStyle = "rgba(255,255,255,0.2)";
+            ctx.setLineDash([12, 12]);
+            ctx.beginPath(); ctx.moveTo(0, y + 38); ctx.lineTo(W, y + 38); ctx.stroke();
+            ctx.setLineDash([]);
+          });
+
+          st.cars.forEach(c => {
+            ctx.fillStyle = c.c;
+            ctx.fillRect(c.x - 32, c.y - 16, 64, 32);
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(c.x - 18, c.y - 11, 36, 12);
+          });
+          drawPixelSprite(SPRITES.frog, W / 2, st.fy, 4, "#00ff88");
+        }
+      },
+
+      // 5. テトリス風ライン消し
+      {
+        cmd: "スキマに入れろ！", sub: "左右ドラッグで穴に合わせて1列消せ！", dur: 4.1,
+        init(st) {
+          st.cols = 7;
+          st.cell = 42;
+          st.ox = (W - st.cols * st.cell) / 2;
+          st.gapCol = 1 + Math.floor(Math.random() * 5);
+          st.curCol = st.gapCol > 3 ? 0 : 6;
+          st.py = 70;
+        },
+        update(st, dt, speed) {
+          if (ptr.down) {
+            const c = Math.floor((ptr.x - st.ox) / st.cell);
+            st.curCol = Math.max(0, Math.min(st.cols - 1, c));
+          }
+          st.py += 118 * speed * dt;
+          if (st.py >= 380) {
+            if (st.curCol === st.gapCol) {
+              spawnPixBurst(W / 2, 420, "#00f5ff", 32);
+              finishMicrogame(true);
+            } else {
+              finishMicrogame(false);
+            }
+          }
+        },
+        draw(st) {
+          for (let r = 0; r < 2; r++) {
+            for (let c = 0; c < st.cols; c++) {
+              if (c === st.gapCol) continue;
+              const x = st.ox + c * st.cell;
+              const y = 380 + r * st.cell;
+              ctx.fillStyle = "#b537f2";
+              ctx.fillRect(x + 2, y + 2, st.cell - 4, st.cell - 4);
+            }
+          }
+          // ガイドライン
+          const gx = st.ox + st.curCol * st.cell;
+          ctx.strokeStyle = "rgba(0,245,255,0.28)";
+          ctx.strokeRect(gx + 2, st.py, st.cell - 4, 420 - st.py);
+          // 落下Iブロック（縦2マス）
+          for (let k = 0; k < 2; k++) {
+            ctx.fillStyle = "#00f5ff";
+            ctx.fillRect(gx + 2, st.py + k * st.cell, st.cell - 4, st.cell - 4);
+          }
+        }
+      },
+
+      // 6. ハイパーPONG対決
+      {
+        cmd: "スマッシュ返済！", sub: "左パドルを上下ドラッグして打ち返せ！", dur: 4.2,
+        init(st) {
+          st.py = H / 2;
+          st.cpuY = H / 2;
+          st.bx = W - 75;
+          st.by = H / 2 - 60;
+          st.vx = -255;
+          st.vy = 165;
+          st.returned = false;
+        },
+        update(st, dt, speed) {
+          if (ptr.down) st.py = Math.max(60, Math.min(H - 60, ptr.y));
+          st.bx += st.vx * speed * dt;
+          st.by += st.vy * speed * dt;
+          if (st.by < 25 || st.by > H - 25) { st.vy *= -1; SE.bounce(); }
+
+          if (!st.returned) st.cpuY = st.by;
+          else st.cpuY += (H / 2 - st.cpuY) * dt * 2; // 打ち返したらCPUを抜ける！
+
+          if (st.vx < 0 && st.bx <= 46 && st.bx >= 22 && Math.abs(st.by - st.py) < 56) {
+            st.vx = 340;
+            st.vy = (st.by - st.py) * 4;
+            st.returned = true;
+            SE.bounce();
+            spawnPixBurst(44, st.by, "#00ff88", 16);
+          }
+          if (st.bx < 0) finishMicrogame(false);
+          if (st.bx > W - 20 && st.returned) {
+            spawnPixBurst(W - 30, st.by, "#ffe600", 28);
+            finishMicrogame(true);
+          }
+        },
+        draw(st) {
+          ctx.setLineDash([10, 10]);
+          ctx.strokeStyle = "rgba(255,255,255,0.3)";
+          ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = "#00ff88";
+          ctx.fillRect(28, st.py - 48, 14, 96);
+          ctx.fillStyle = "#ff007f";
+          ctx.fillRect(W - 42, st.cpuY - 42, 14, 84);
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(st.bx - 8, st.by - 8, 16, 16);
+        }
+      },
+
+      // 7. ドンキーコング風タル飛び越え
+      {
+        cmd: "タルを飛び越えろ！", sub: "タップでジャンプ！2個かわそう！", dur: 4.1, survive: true,
+        init(st) {
+          st.hy = 370; st.vy = 0;
+          st.barrels = [
+            { x: W + 20, r: 0 },
+            { x: W + 215, r: 0 }
+          ];
+        },
+        update(st, dt, speed) {
+          st.vy += 820 * dt;
+          st.hy = Math.min(370, st.hy + st.vy * dt);
+          for (const b of st.barrels) {
+            b.x -= 175 * speed * dt;
+            b.r -= dt * 10;
+            if (Math.hypot(b.x - 85, 372 - st.hy) < 30) {
+              spawnPixBurst(85, st.hy, "#ff2a55", 24);
+              finishMicrogame(false);
+              return;
+            }
+          }
+        },
+        onDown(st) {
+          if (st.hy >= 366) { SE.jump(); st.vy = -370; }
+        },
+        draw(st) {
+          ctx.fillStyle = "#ff0055";
+          ctx.fillRect(0, 392, W, 18);
+          // ヒーロー
+          ctx.fillStyle = "#00f5ff";
+          ctx.fillRect(70, st.hy - 22, 30, 42);
+          ctx.fillStyle = "#ffe600";
+          ctx.fillRect(68, st.hy - 28, 34, 10);
+          // タル
+          st.barrels.forEach(b => {
+            ctx.save();
+            ctx.translate(b.x, 372);
+            ctx.rotate(b.r);
+            ctx.fillStyle = "#ff8800";
+            ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#ffe600"; ctx.lineWidth = 3;
+            ctx.strokeRect(-10, -10, 20, 20);
+            ctx.restore();
+          });
+        }
+      },
+
+      // 8. フラッピーバルーン（電撃土管くぐり）
+      {
+        cmd: "スキマを飛べ！", sub: "タップで羽ばたき電撃柱を通過！", dur: 4.0, survive: true,
+        init(st) {
+          st.by = H / 2; st.vy = -80;
+          st.gapY = 180 + Math.random() * 160;
+          st.pipeX = W + 30;
+        },
+        update(st, dt, speed) {
+          st.vy += 580 * dt;
+          st.by += st.vy * dt;
+          st.pipeX -= 130 * speed * dt;
+
+          if (st.by < 25 || st.by > H - 25) { finishMicrogame(false); return; }
+          if (Math.abs(st.pipeX - 95) < 38 && Math.abs(st.by - st.gapY) > 74) {
+            spawnPixBurst(95, st.by, "#ff2a55", 24);
+            finishMicrogame(false);
+          }
+        },
+        onDown(st) {
+          SE.jump();
+          st.vy = -245;
+        },
+        draw(st) {
+          ctx.fillStyle = "#00ff88";
+          ctx.fillRect(st.pipeX - 28, 0, 56, st.gapY - 78);
+          ctx.fillRect(st.pipeX - 28, st.gapY + 78, 56, H);
+
+          ctx.fillStyle = "#ff007f";
+          ctx.beginPath(); ctx.arc(95, st.by - 12, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffe600";
+          ctx.fillRect(85, st.by + 6, 20, 18);
+        }
+      },
+
+      // 9. ネオンスネーク（ドットリンゴ回収）
+      {
+        cmd: "リンゴを食べろ！", sub: "スワイプでヘビを導け！（壁注意）", dur: 4.3,
+        init(st) {
+          st.hx = 90; st.hy = 260;
+          st.vx = 155; st.vy = 0;
+          st.body = [];
+          st.apples = [
+            { x: 250, y: 260, ok: true },
+            { x: 250, y: 135, ok: true }
+          ];
+        },
+        update(st, dt, speed) {
+          st.body.unshift({ x: st.hx, y: st.hy });
+          if (st.body.length > 26) st.body.pop();
+          st.hx += st.vx * speed * dt;
+          st.hy += st.vy * speed * dt;
+
+          if (st.hx < 20 || st.hx > W - 20 || st.hy < 20 || st.hy > H - 20) {
+            finishMicrogame(false);
+            return;
+          }
+          for (const ap of st.apples) {
+            if (ap.ok && Math.hypot(st.hx - ap.x, st.hy - ap.y) < 28) {
+              ap.ok = false;
+              SE.coin();
+              spawnPixBurst(ap.x, ap.y, "#ff2a55", 16);
+            }
+          }
+          if (st.apples.every(a => !a.ok)) finishMicrogame(true);
+        },
+        onSwipe(st, ang) {
+          const sp = 165;
+          if (Math.abs(Math.cos(ang)) > Math.abs(Math.sin(ang))) {
+            st.vx = Math.sign(Math.cos(ang)) * sp; st.vy = 0;
+          } else {
+            st.vx = 0; st.vy = Math.sign(Math.sin(ang)) * sp;
+          }
+        },
+        draw(st) {
+          ctx.strokeStyle = "#ff007f";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(16, 16, W - 32, H - 32);
+          st.apples.forEach(a => {
+            if (!a.ok) return;
+            ctx.fillStyle = "#ff2a55";
+            ctx.fillRect(a.x - 11, a.y - 11, 22, 22);
+          });
+          st.body.forEach((b, idx) => {
+            ctx.fillStyle = idx % 2 === 0 ? "#00ff88" : "#00f5ff";
+            ctx.fillRect(b.x - 10, b.y - 10, 20, 20);
+          });
+          ctx.fillStyle = "#ffe600";
+          ctx.fillRect(st.hx - 12, st.hy - 12, 24, 24);
+        }
+      },
+
+      // 10. ギャラガ風 急降下エイリアン迎撃
+      {
+        cmd: "急降下を撃て！", sub: "襲ってくるエイリアン3機をタップ！", dur: 4.0,
+        init(st) {
+          st.enemies = [0, 1, 2].map(i => ({
+            baseX: 80 + i * 100,
+            x: 80 + i * 100,
+            y: 60 - i * 50,
+            t: i * 1.4,
+            alive: true
+          }));
+        },
+        update(st, dt, speed) {
+          for (const e of st.enemies) {
+            if (!e.alive) continue;
+            e.t += dt * 3.5;
+            e.y += 96 * speed * dt;
+            e.x = e.baseX + Math.sin(e.t) * 55;
+            if (e.y > 460) { finishMicrogame(false); return; }
+          }
+        },
+        onDown(st) {
+          for (const e of st.enemies) {
+            if (e.alive && Math.hypot(ptr.x - e.x, ptr.y - e.y) < 48) {
+              e.alive = false;
+              SE.boom();
+              spawnPixBurst(e.x, e.y, "#ffe600", 18);
+              if (st.enemies.every(x => !x.alive)) finishMicrogame(true);
+              return;
+            }
+          }
+        },
+        draw(st) {
+          drawPixelSprite(SPRITES.ship, W / 2, 470, 4.5, "#00f5ff");
+          st.enemies.forEach(e => {
+            if (e.alive) drawPixelSprite(SPRITES.invader, e.x, e.y, 4.2, "#ff007f");
+          });
+        }
+      },
+
+      // 11. アステロイド全方位ベクター防衛
+      {
+        cmd: "隕石を撃ち砕け！", sub: "迫るワイヤーフレーム隕石をタップ！", dur: 4.1,
+        init(st) {
+          st.shipAng = -Math.PI / 2;
+          st.rocks = [0, 1, 2, 3].map(i => {
+            const a = (Math.PI * 2 * i) / 4 + 0.5;
+            return { x: W / 2 + Math.cos(a) * 195, y: H / 2 + Math.sin(a) * 215, a, alive: true };
+          });
+        },
+        update(st, dt, speed) {
+          for (const r of st.rocks) {
+            if (!r.alive) continue;
+            r.x -= Math.cos(r.a) * 52 * speed * dt;
+            r.y -= Math.sin(r.a) * 52 * speed * dt;
+            if (Math.hypot(r.x - W / 2, r.y - H / 2) < 28) {
+              finishMicrogame(false);
+              return;
+            }
+          }
+        },
+        onDown(st) {
+          st.shipAng = Math.atan2(ptr.y - H / 2, ptr.x - W / 2);
+          SE.laser();
+          for (const r of st.rocks) {
+            if (r.alive && Math.hypot(ptr.x - r.x, ptr.y - r.y) < 52) {
+              r.alive = false;
+              SE.boom();
+              spawnPixBurst(r.x, r.y, "#00f5ff", 16);
+              if (st.rocks.every(x => !x.alive)) finishMicrogame(true);
+              return;
+            }
+          }
+        },
+        draw(st) {
+          ctx.save();
+          ctx.translate(W / 2, H / 2);
+          ctx.rotate(st.shipAng + Math.PI / 2);
+          ctx.strokeStyle = "#00ff88"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(14, 16); ctx.lineTo(0, 8); ctx.lineTo(-14, 16); ctx.closePath(); ctx.stroke();
+          ctx.restore();
+
+          st.rocks.forEach(r => {
+            if (!r.alive) return;
+            ctx.strokeStyle = "#ffe600"; ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const ang = (Math.PI * 2 * k) / 6;
+              const rad = k % 2 === 0 ? 26 : 20;
+              const px = r.x + Math.cos(ang) * rad;
+              const py = r.y + Math.sin(ang) * rad;
+              k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+            }
+            ctx.closePath(); ctx.stroke();
+          });
+        }
+      },
+
+      // 12. ボンバーマン風 十字爆風エスケープ
+      {
+        cmd: "爆風をよけろ！", sub: "ドラッグで爆弾の十字ラインから逃げろ！", dur: 3.9, survive: true,
+        init(st) {
+          st.grid = 3;
+          st.size = 90;
+          st.ox = (W - 270) / 2;
+          st.oy = 125;
+          st.b1 = { c: 1, r: 1 };
+          st.b2 = { c: Math.random() > 0.5 ? 0 : 2, r: 0 };
+          st.px = st.ox + 135;
+          st.py = st.oy + 135;
+          st.exploded = false;
+          st.t = 0;
+        },
+        update(st, dt, speed) {
+          if (ptr.down) {
+            st.px = Math.max(st.ox + 25, Math.min(st.ox + 245, ptr.x));
+            st.py = Math.max(st.oy + 25, Math.min(st.oy + 245, ptr.y));
+          }
+          st.t += dt * speed;
+          if (st.t > 2.5 && !st.exploded) {
+            st.exploded = true;
+            SE.boom();
+            const pc = Math.floor((st.px - st.ox) / st.size);
+            const pr = Math.floor((st.py - st.oy) / st.size);
+            const hit = pc === st.b1.c || pr === st.b1.r || pc === st.b2.c || pr === st.b2.r;
+            if (hit) {
+              spawnPixBurst(st.px, st.py, "#ff2a55", 28);
+              finishMicrogame(false);
+            } else {
+              spawnPixBurst(st.px, st.py, "#00ff88", 22);
+              finishMicrogame(true);
+            }
+          }
+        },
+        draw(st) {
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+              const x = st.ox + c * st.size, y = st.oy + r * st.size;
+              const danger = c === st.b1.c || r === st.b1.r || c === st.b2.c || r === st.b2.r;
+              ctx.fillStyle = st.exploded && danger ? "#ff5500" : "rgba(255,255,255,0.08)";
+              ctx.fillRect(x + 3, y + 3, st.size - 6, st.size - 6);
+              if (danger && !st.exploded && Math.floor(st.t * 8) % 2 === 0) {
+                ctx.fillStyle = "rgba(255,42,85,0.26)";
+                ctx.fillRect(x + 3, y + 3, st.size - 6, st.size - 6);
+              }
+            }
+          }
+          [st.b1, st.b2].forEach(b => {
+            const bx = st.ox + b.c * st.size + 45, by = st.oy + b.r * st.size + 45;
+            ctx.fillStyle = "#111";
+            ctx.beginPath(); ctx.arc(bx, by, 24, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#ff2a55"; ctx.lineWidth = 3; ctx.stroke();
+          });
+          ctx.fillStyle = "#00f5ff";
+          ctx.beginPath(); ctx.arc(st.px, st.py, 18, 0, Math.PI * 2); ctx.fill();
+        }
+      },
+
+      // 13. アウトラン風 レトロハイウェイ
+      {
+        cmd: "ライバルを抜け！", sub: "左右スライドで対向車を回避！", dur: 4.0, survive: true,
+        init(st) {
+          st.cx = W / 2;
+          st.scroll = 0;
+          st.enemies = [
+            { lane: -65, y: -40 },
+            { lane: 65, y: -220 },
+            { lane: 0, y: -390 }
+          ];
+        },
+        update(st, dt, speed) {
+          st.scroll = (st.scroll + dt * 360 * speed) % 60;
+          if (ptr.down) st.cx = Math.max(95, Math.min(W - 95, ptr.x));
+          for (const e of st.enemies) {
+            e.y += 235 * speed * dt;
+            const ex = W / 2 + e.lane;
+            if (Math.abs(e.y - 420) < 46 && Math.abs(ex - st.cx) < 38) {
+              spawnPixBurst(st.cx, 420, "#ff2a55", 28);
+              finishMicrogame(false);
+              return;
+            }
+          }
+        },
+        draw(st) {
+          ctx.fillStyle = "#1c1833";
+          ctx.fillRect(65, 0, W - 130, H);
+          for (let y = -60 + st.scroll; y < H; y += 60) {
+            ctx.fillStyle = "#ff007f";
+            ctx.fillRect(55, y, 12, 30);
+            ctx.fillRect(W - 67, y, 12, 30);
+            ctx.fillStyle = "#ffe600";
+            ctx.fillRect(W / 2 - 4, y, 8, 30);
+          }
+          st.enemies.forEach(e => {
+            const ex = W / 2 + e.lane;
+            ctx.fillStyle = "#ffe600";
+            ctx.fillRect(ex - 20, e.y - 28, 40, 56);
+          });
+          ctx.fillStyle = "#00f5ff";
+          ctx.fillRect(st.cx - 22, 392, 44, 60);
+        }
+      },
+
+      // 14. ダックハント（光線銃シューティング）
+      {
+        cmd: "２羽とも撃て！", sub: "飛び立つピクセルダックをタップ！", dur: 4.0,
+        init(st) {
+          st.ducks = [
+            { x: 90, y: 380, vx: 135, vy: -115, alive: true },
+            { x: 270, y: 400, vx: -145, vy: -125, alive: true }
+          ];
+        },
+        update(st, dt, speed) {
+          st.ducks.forEach(d => {
+            if (!d.alive) return;
+            d.x += d.vx * speed * dt;
+            d.y += d.vy * speed * dt;
+            if (d.x < 35 || d.x > W - 35) d.vx *= -1;
+            if (d.y < 55 || d.y > 410) d.vy *= -1;
+          });
+        },
+        onDown(st) {
+          SE.laser();
+          spawnPixBurst(ptr.x, ptr.y, "#ffffff", 6);
+          for (const d of st.ducks) {
+            if (d.alive && Math.hypot(ptr.x - d.x, ptr.y - d.y) < 50) {
+              d.alive = false;
+              SE.boom();
+              spawnPixBurst(d.x, d.y, "#00ff88", 18);
+              if (st.ducks.every(x => !x.alive)) finishMicrogame(true);
+              return;
+            }
+          }
+        },
+        draw(st) {
+          ctx.fillStyle = "#0a3d24";
+          ctx.fillRect(0, 415, W, 105);
+          st.ducks.forEach(d => {
+            if (d.alive) drawPixelSprite(SPRITES.duck, d.x, d.y, 4.8, "#ffe600");
+          });
+        }
+      },
+
+      // 15. アイスクライマー風 雲リフト登頂
+      {
+        cmd: "頂上を目指せ！", sub: "タップジャンプで雲リフトを乗り継げ！", dur: 4.3,
+        init(st) {
+          st.px = W / 2; st.py = 430; st.vy = 0; st.grounded = true;
+          st.clouds = [
+            { x: 120, y: 315, vx: 115 },
+            { x: 240, y: 195, vx: -125 }
+          ];
+        },
+        update(st, dt, speed) {
+          st.clouds.forEach(c => {
+            c.x += c.vx * speed * dt;
+            if (c.x < 65 || c.x > W - 65) c.vx *= -1;
+          });
+
+          if (!st.grounded) {
+            st.vy += 680 * dt;
+            st.py += st.vy * dt;
+            if (st.py >= 430) { st.py = 430; st.vy = 0; st.grounded = true; }
+            for (const c of st.clouds) {
+              if (st.vy > 0 && Math.abs(st.py - (c.y - 18)) < 16 && Math.abs(st.px - c.x) < 56) {
+                st.py = c.y - 18;
+                st.vy = 0;
+                st.grounded = c;
+              }
+            }
+          } else if (typeof st.grounded === "object") {
+            st.px = st.grounded.x;
+          }
+
+          if (st.py <= 105) {
+            spawnPixBurst(st.px, 90, "#ffe600", 28);
+            finishMicrogame(true);
+          }
+        },
+        onDown(st) {
+          if (st.grounded) {
+            SE.jump();
+            st.vy = -385;
+            st.grounded = false;
+          }
+        },
+        draw(st) {
+          ctx.fillStyle = "#ffe600";
+          ctx.font = "bold 26px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("★ TOP GOAL ★", W / 2, 88);
+
+          ctx.fillStyle = "#2979ff";
+          ctx.fillRect(0, 448, W, 20);
+          st.clouds.forEach(c => {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(c.x - 52, c.y - 8, 104, 18);
+          });
+          ctx.fillStyle = "#ff007f";
+          ctx.fillRect(st.px - 15, st.py - 28, 30, 32);
+        }
+      },
+
+      // 16. ディグダグ風 モンスターポンプ連打
+      {
+        cmd: "ふくらませろ！", sub: "6回タップで空気を入れてパンクさせろ！", dur: 3.8,
+        init(st) {
+          st.pumps = 0;
+        },
+        update() {},
+        onDown(st) {
+          st.pumps++;
+          play8Bit(320 + st.pumps * 95, "square", 0.08, null, 0.14);
+          spawnPixBurst(W / 2, 230, "#ff7700", 8);
+          if (st.pumps >= 6) {
+            SE.boom();
+            spawnPixBurst(W / 2, 230, "#ffe600", 35);
+            finishMicrogame(true);
+          }
+        },
+        draw(st) {
+          // ポンプホース
+          ctx.strokeStyle = "#00f5ff"; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(W / 2, 430); ctx.lineTo(W / 2, 240); ctx.stroke();
+          // 膨らむモンスター
+          const r = 36 + st.pumps * 15;
+          ctx.fillStyle = st.pumps >= 4 ? "#ff2a55" : "#ff7700";
+          ctx.beginPath(); ctx.arc(W / 2, 220, r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(W / 2 - 18, 205, 12, 12);
+          ctx.fillRect(W / 2 + 6, 205, 12, 12);
+        }
+      },
+
+      // 17. ぷよぷよ風 4色連鎖ドロップ
+      {
+        cmd: "４つ繋げて消せ！", sub: "上と同じ色の列をタップ！", dur: 3.9,
+        init(st) {
+          st.colors = ["#ff2a55", "#00f5ff", "#00ff88", "#ffe600"];
+          st.ans = Math.floor(Math.random() * 4);
+          st.dropY = 95;
+          st.droppedCol = -1;
+        },
+        update(st, dt) {
+          if (st.droppedCol >= 0) {
+            st.dropY += 580 * dt;
+            if (st.dropY >= 310) {
+              const ok = st.droppedCol === st.ans;
+              if (ok) spawnPixBurst(55 + st.ans * 83, 350, st.colors[st.ans], 30);
+              finishMicrogame(ok);
+            }
+          }
+        },
+        onDown(st) {
+          if (st.droppedCol >= 0) return;
+          const col = Math.min(3, Math.max(0, Math.floor((ptr.x - 18) / 82)));
+          SE.jump();
+          st.droppedCol = col;
+        },
+        draw(st) {
+          for (let c = 0; c < 4; c++) {
+            const cx = 56 + c * 82;
+            ctx.strokeStyle = "rgba(255,255,255,0.18)";
+            ctx.strokeRect(cx - 34, 150, 68, 290);
+            for (let k = 0; k < 3; k++) {
+              ctx.fillStyle = st.colors[c];
+              ctx.beginPath(); ctx.arc(cx, 410 - k * 42, 20, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          const dx = st.droppedCol >= 0 ? 56 + st.droppedCol * 82 : W / 2;
+          ctx.fillStyle = st.colors[st.ans];
+          ctx.beginPath(); ctx.arc(dx, st.dropY, 22, 0, Math.PI * 2); ctx.fill();
+        }
+      },
+
+      // 18. ゼビウス風 地上要塞コア爆撃
+      {
+        cmd: "コアを爆撃せよ！", sub: "緑の照準に入った瞬間にタップ！", dur: 4.0,
+        init(st) {
+          st.cy = -30;
+          st.bombed = false;
+        },
+        update(st, dt, speed) {
+          if (!st.bombed) {
+            st.cy += 155 * speed * dt;
+            if (st.cy > H + 30) finishMicrogame(false);
+          }
+        },
+        onDown(st) {
+          if (st.bombed) return;
+          st.bombed = true;
+          const ok = Math.abs(st.cy - 250) < 54;
+          SE.boom();
+          spawnPixBurst(W / 2, 250, ok ? "#00ff88" : "#ff2a55", 30);
+          finishMicrogame(ok);
+        },
+        draw(st) {
+          // 地上要塞アンドアジェネシス風八角形
+          ctx.fillStyle = "#3a486e";
+          ctx.fillRect(W / 2 - 65, st.cy - 65, 130, 130);
+          ctx.fillStyle = "#ff2a55";
+          ctx.beginPath(); ctx.arc(W / 2, st.cy, 24, 0, Math.PI * 2); ctx.fill();
+
+          // 照準レティクル
+          ctx.strokeStyle = "#00ff88"; ctx.lineWidth = 3;
+          ctx.strokeRect(W / 2 - 28, 250 - 28, 56, 56);
+          drawPixelSprite(SPRITES.ship, W / 2, 435, 5, "#00f5ff");
+        }
+      },
+
+      // 19. マリオ風 ハテナブロック突き
+      {
+        cmd: "？ブロックを叩け！", sub: "下へ移動してタップジャンプ！", dur: 4.1,
+        init(st) {
+          st.bx = 85 + Math.random() * 190;
+          st.px = W / 2; st.py = 410; st.vy = 0; st.hit = false;
+        },
+        update(st, dt) {
+          if (ptr.down) st.px = Math.max(40, Math.min(W - 40, ptr.x));
+          st.vy += 800 * dt;
+          st.py = Math.min(410, st.py + st.vy * dt);
+          if (!st.hit && st.vy < 0 && st.py <= 265 && Math.abs(st.px - st.bx) < 38) {
+            st.hit = true;
+            SE.coin();
+            spawnPixBurst(st.bx, 200, "#ffe600", 30);
+            finishMicrogame(true);
+          }
+        },
+        onDown(st) {
+          if (st.py >= 406) { SE.jump(); st.vy = -440; }
+        },
+        draw(st) {
+          ctx.fillStyle = "#00ff88";
+          ctx.fillRect(0, 432, W, 24);
+
+          ctx.fillStyle = st.hit ? "#886622" : "#ffe600";
+          ctx.fillRect(st.bx - 28, 195, 56, 56);
+          ctx.fillStyle = "#000";
+          ctx.font = "bold 32px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("?", st.bx, 234);
+
+          ctx.fillStyle = "#ff2a55";
+          ctx.fillRect(st.px - 18, st.py - 22, 36, 44);
+        }
+      },
+
+      // 20. 格闘ボーナス・飛来タル粉砕カウンター
+      {
+        cmd: "タルを殴り砕け！", sub: "近くに引きつけてタップ拳カウンター！", dur: 4.2,
+        init(st) {
+          st.left = 3;
+          st.bx = W + 20;
+          st.punchAnim = 0;
+        },
+        update(st, dt, speed) {
+          st.punchAnim = Math.max(0, st.punchAnim - dt * 5);
+          st.bx -= 225 * speed * dt;
+          if (st.bx < 75) finishMicrogame(false);
+        },
+        onDown(st) {
+          st.punchAnim = 1;
+          if (st.bx >= 80 && st.bx <= 215) {
+            SE.boom();
+            spawnPixBurst(st.bx, 330, "#ff8800", 20);
+            st.left--;
+            if (st.left <= 0) finishMicrogame(true);
+            else st.bx = W + 15;
+          } else {
+            SE.laser();
+          }
+        },
+        draw(st) {
+          ctx.fillStyle = "#00f5ff";
+          ctx.fillRect(65, 295, 42, 95);
+          if (st.punchAnim > 0) {
+            ctx.fillStyle = "#ffe600";
+            ctx.fillRect(107, 315, 65, 28);
+          }
+          ctx.strokeStyle = "rgba(0,255,136,0.45)";
+          ctx.strokeRect(95, 285, 110, 90);
+
+          ctx.fillStyle = "#ff8800";
+          ctx.beginPath(); ctx.arc(st.bx, 330, 26, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 5. 融合レトロボス戦：KING INVADER DX（ブロック崩し × インベーダー弾幕）
+    // =========================================================================
+    const BOSS_BATTLE = {
+      maxHp: 24,
+      init(st) {
+        st.hp = this.maxHp;
+        st.px = W / 2;
+        st.bossX = W / 2;
+        st.bossDir = 1;
+
+        // ボスを守るレインボー装甲ブロック
+        st.bricks = [];
+        const bCols = ["#00f5ff", "#00ff88", "#ffe600", "#ff007f", "#00f5ff"];
+        for (let c = 0; c < 5; c++) {
+          st.bricks.push({ x: 22 + c * 65, y: 155, w: 58, h: 20, col: bCols[c], alive: true });
+        }
+
+        // 反射エナジーボール（落としても自機ダメージなし・自動リスポーン）
+        st.ball = { x: W / 2, y: 360, vx: 170, vy: -250 };
+        st.lasers = [];
+        st.enemyShots = [];
+        st.fireTimer = 0.25;
+        st.enemyTimer = 0.95;
+        updateBossUI(st);
+      },
+      update(st, dt) {
+        if (ptr.down) st.px = Math.max(46, Math.min(W - 46, ptr.x));
+
+        // ボス移動
+        st.bossX += st.bossDir * 95 * dt;
+        if (st.bossX < 65 || st.bossX > W - 65) st.bossDir *= -1;
+
+        // 自機ツインレーザー自動発射
+        st.fireTimer -= dt;
+        if (st.fireTimer <= 0) {
+          st.fireTimer = 0.34;
+          st.lasers.push({ x: st.px - 22, y: 445 }, { x: st.px + 22, y: 445 });
+        }
+
+        for (let i = st.lasers.length - 1; i >= 0; i--) {
+          const l = st.lasers[i];
+          l.y -= 440 * dt;
+          let hit = false;
+          for (const br of st.bricks) {
+            if (br.alive && l.x > br.x && l.x < br.x + br.w && l.y > br.y && l.y < br.y + br.h) {
+              br.alive = false;
+              hit = true;
+              spawnPixBurst(l.x, br.y + 10, br.col, 10);
+              break;
+            }
+          }
+          if (!hit && Math.abs(l.x - st.bossX) < 46 && Math.abs(l.y - 88) < 34) {
+            hit = true;
+            st.hp -= 0.6;
+            spawnPixBurst(l.x, 105, "#ffe600", 6);
+            updateBossUI(st);
+          }
+          if (hit || l.y < 0) st.lasers.splice(i, 1);
+        }
+
+        // ハイパーエナジーボール反射（ボス直撃で大ダメージ！）
+        const b = st.ball;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (b.x < 12 || b.x > W - 12) { b.vx *= -1; SE.bounce(); }
+        if (b.y < 14) { b.vy = Math.abs(b.vy); SE.bounce(); }
+        if (b.vy > 0 && b.y >= 442 && b.y <= 468 && Math.abs(b.x - st.px) < 54) {
+          b.vy = -270;
+          b.vx = (b.x - st.px) * 5.2;
+          SE.bounce();
+        }
+        if (b.y > H + 20) {
+          b.x = st.px; b.y = 420; b.vx = (Math.random() > 0.5 ? 1 : -1) * 165; b.vy = -260;
+        }
+        for (const br of st.bricks) {
+          if (br.alive && b.x > br.x - 6 && b.x < br.x + br.w + 6 && b.y > br.y - 6 && b.y < br.y + br.h + 6) {
+            br.alive = false;
+            b.vy *= -1;
+            SE.boom();
+            spawnPixBurst(br.x + 28, br.y + 10, br.col, 14);
+          }
+        }
+        if (Math.hypot(b.x - st.bossX, b.y - 88) < 48) {
+          b.vy = Math.abs(b.vy);
+          st.hp -= 3.5;
+          SE.boom();
+          shakePower = 7;
+          spawnPixBurst(st.bossX, 88, "#ff007f", 24);
+          updateBossUI(st);
+        }
+
+        // ボスの赤ドット弾幕（これに当たるとライフ減少）
+        st.enemyTimer -= dt;
+        if (st.enemyTimer <= 0) {
+          st.enemyTimer = Math.max(0.62, 1.05 - (1 - st.hp / this.maxHp) * 0.35);
+          st.enemyShots.push({ x: st.bossX + (Math.random() - 0.5) * 40, y: 115 });
+        }
+        for (let i = st.enemyShots.length - 1; i >= 0; i--) {
+          const es = st.enemyShots[i];
+          es.y += 215 * dt;
+          if (Math.abs(es.y - 455) < 16 && Math.abs(es.x - st.px) < 42) {
+            st.enemyShots.splice(i, 1);
+            spawnPixBurst(st.px, 455, "#ff2a55", 24);
+            damagePlayerInBoss();
+            if (state.phase !== "boss") return;
+            continue;
+          }
+          if (es.y > H) st.enemyShots.splice(i, 1);
+        }
+
+        if (st.hp <= 0) {
+          spawnPixBurst(st.bossX, 88, "#ffe600", 50);
+          spawnPixBurst(st.bossX, 88, "#00f5ff", 45);
+          winStage();
+        }
+      },
+      draw(st) {
+        // 巨大キングインベーダー描画
+        drawPixelSprite(SPRITES.invader, st.bossX, 86, 7.5, "#ff007f");
+
+        st.bricks.forEach(br => {
+          if (!br.alive) return;
+          ctx.fillStyle = br.col;
+          ctx.fillRect(br.x, br.y, br.w, br.h);
+        });
+
+        st.lasers.forEach(l => {
+          ctx.fillStyle = "#00ff88";
+          ctx.fillRect(l.x - 2, l.y - 8, 4, 14);
+        });
+
+        st.enemyShots.forEach(es => {
+          ctx.fillStyle = "#ff2a55";
+          ctx.beginPath(); ctx.arc(es.x, es.y, 8, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // ハイパーボール
+        ctx.fillStyle = "#ffe600";
+        ctx.beginPath(); ctx.arc(st.ball.x, st.ball.y, 10, 0, Math.PI * 2); ctx.fill();
+
+        // プレイヤーパドル戦艦
+        ctx.fillStyle = "#00f5ff";
+        ctx.fillRect(st.px - 44, 448, 88, 14);
+      }
+    };
+
+    function updateBossUI(st) {
+      const pct = Math.max(0, Math.round((st.hp / BOSS_BATTLE.maxHp) * 100));
+      document.getElementById("bossHpText").textContent = `HP ${pct}%`;
+      document.getElementById("bossBarFill").style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // 6. ゲーム進行制御（8ラウンド＋スピードアップ＋ボス戦）
+    // =========================================================================
+    const TOTAL_ROUNDS = 8;
+    const state = {
+      phase: "idle",
+      lives: 4,
+      round: 0,
+      speed: 1.0,
+      deck: [],
+      currentMg: null,
+      mgState: {},
+      timeLeft: 0,
+      timeMax: 1
+    };
+
+    function updateHud() {
+      document.getElementById("heartsBox").textContent =
+        "❤️".repeat(Math.max(0, state.lives)) + "🖤".repeat(Math.max(0, 4 - state.lives));
+      document.getElementById("roundBadge").textContent =
+        state.phase === "boss" ? "FINAL BOSS" : `1UP // ROUND ${Math.min(state.round, TOTAL_ROUNDS)}/${TOTAL_ROUNDS}`;
+    }
+
+    function showBanner(main, sub) {
+      const b = document.getElementById("commandBanner");
+      document.getElementById("cmdMain").textContent = main;
+      document.getElementById("cmdSub").textContent = sub;
+      b.classList.remove("mini");
+      b.classList.add("show");
+      setTimeout(() => {
+        if (state.phase === "micro" || state.phase === "boss") b.classList.add("mini");
+      }, 720);
+    }
+
+    function hideBanner() {
+      document.getElementById("commandBanner").classList.remove("show", "mini");
+    }
+
+    function showJudge(txt, col) {
+      const p = document.getElementById("judgePopup");
+      const t = document.getElementById("judgeText");
+      t.textContent = txt;
+      t.style.color = col;
+      p.classList.add("show");
+      setTimeout(() => p.classList.remove("show"), 650);
+    }
+
+    function buildDeck() {
+      const arr = MICROGAMES.map((_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function startNewRun() {
+      ensureAudio();
+      SE.coin();
+      state.lives = 4;
+      state.round = 0;
+      state.speed = 1.0;
+      state.deck = buildDeck();
+      document.getElementById("startScreen").classList.remove("active");
+      document.getElementById("gameOverScreen").classList.remove("active");
+      document.getElementById("clearScreen").classList.remove("active");
+      document.getElementById("bossHud").classList.remove("active");
+      nextRound();
+    }
+
+    function nextRound() {
+      hideBanner();
+      document.getElementById("timerWrap").style.opacity = "0";
+
+      if (state.lives <= 0) {
+        state.phase = "over";
+        document.getElementById("gameOverScreen").classList.add("active");
+        return;
+      }
+
+      state.round++;
+      updateHud();
+
+      if (state.round > TOTAL_ROUNDS) {
+        state.phase = "inter";
+        SE.bossWarn();
+        const inter = document.getElementById("interScreen");
+        document.getElementById("interTag").textContent = "WARNING!! 8-BIT EMPEROR";
+        document.getElementById("interTitle").textContent = "VS KING INVADER";
+        document.getElementById("interSub").textContent = "左右スライドで赤弾をかわし、エナジーボールとレーザーで撃破せよ！";
+        inter.classList.add("active");
+        setTimeout(() => {
+          inter.classList.remove("active");
+          state.phase = "boss";
+          state.mgState = {};
+          updateHud();
+          document.getElementById("bossHud").classList.add("active");
+          BOSS_BATTLE.init(state.mgState);
+          showBanner("打ち返して撃破！", "赤い弾幕だけよけろ！");
+        }, 1750);
+        return;
+      }
+
+      const speedUpNow = state.round === 5;
+      if (speedUpNow) { state.speed = 1.26; SE.speedUp(); } else { SE.bounce(); }
+
+      state.phase = "inter";
+      const inter = document.getElementById("interScreen");
+      document.getElementById("interTag").textContent = speedUpNow ? "⚡ TURBO MODE ON ⚡" : `STAGE 3 // ROUND ${state.round}`;
+      document.getElementById("interTitle").textContent = speedUpNow ? "SPEED UP!!" : "PLAYER 1 READY";
+      document.getElementById("interSub").textContent = `残りライフ: ${"❤️".repeat(state.lives)}`;
+      inter.classList.add("active");
+
+      setTimeout(() => {
+        inter.classList.remove("active");
+        if (state.deck.length === 0) state.deck = buildDeck();
+        const mg = MICROGAMES[state.deck.pop()];
+        state.currentMg = mg;
+        state.mgState = {};
+        state.timeMax = mg.dur / state.speed;
+        state.timeLeft = state.timeMax;
+        state.phase = "micro";
+        mg.init(state.mgState);
+        showBanner(mg.cmd, mg.sub);
+        document.getElementById("timerWrap").style.opacity = "1";
+      }, speedUpNow ? 1100 : 700);
+    }
+
+    function finishMicrogame(win) {
+      if (state.phase !== "micro") return;
+      state.phase = "inter";
+      hideBanner();
+      document.getElementById("timerWrap").style.opacity = "0";
+
+      if (win) {
+        SE.win();
+        showJudge("1UP!! ✨", "#ffe600");
+      } else {
+        state.lives--;
+        updateHud();
+        SE.miss();
+        shakePower = 9;
+        const shell = document.getElementById("stageShell");
+        shell.classList.remove("flash-damage");
+        void shell.offsetWidth;
+        shell.classList.add("flash-damage");
+        showJudge("MISS!! 💥", "#ff2a55");
+      }
+      setTimeout(nextRound, 820);
+    }
+
+    function damagePlayerInBoss() {
+      state.lives--;
+      updateHud();
+      SE.miss();
+      shakePower = 10;
+      const shell = document.getElementById("stageShell");
+      shell.classList.remove("flash-damage");
+      void shell.offsetWidth;
+      shell.classList.add("flash-damage");
+      if (state.lives <= 0) {
+        state.phase = "over";
+        hideBanner();
+        document.getElementById("bossHud").classList.remove("active");
+        document.getElementById("gameOverScreen").classList.add("active");
+      }
+    }
+
+    function winStage() {
+      state.phase = "clear";
+      hideBanner();
+      document.getElementById("bossHud").classList.remove("active");
+      SE.fanfare();
+
+      clearedMask |= 1 << (STAGE_ID - 1);
+      try { localStorage.setItem(STORAGE_MASK_KEY, String(clearedMask)); } catch (e) {}
+
+      const returnUrl = `menu.html?clear=${STAGE_ID}&p=${clearedMask}`;
+      document.getElementById("clearMenuBtn").href = returnUrl;
+      document.getElementById("backMenuTop").href = returnUrl;
+      document.getElementById("cipherCharDisplay").textContent = stageCipherChar || "★(menuから起動で表示)";
+      setTimeout(() => document.getElementById("clearScreen").classList.add("active"), 650);
+    }
+
+    // =========================================================================
+    // 7. スマホ＆PC統合ポインター・スワイプ検出
+    // =========================================================================
+    function syncCanvasPtr(e) {
+      const r = canvas.getBoundingClientRect();
+      ptr.x = ((e.clientX - r.left) / r.width) * W;
+      ptr.y = ((e.clientY - r.top) / r.height) * H;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      ptr.down = true;
+      syncCanvasPtr(e);
+      ptr.startX = ptr.x;
+      ptr.startY = ptr.y;
+      if (state.phase === "micro" && state.currentMg && state.currentMg.onDown) {
+        state.currentMg.onDown(state.mgState);
+      }
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!ptr.down) return;
+      syncCanvasPtr(e);
+      const dist = Math.hypot(ptr.x - ptr.startX, ptr.y - ptr.startY);
+      if (dist > 22 && state.phase === "micro" && state.currentMg && state.currentMg.onSwipe) {
+        const ang = Math.atan2(ptr.y - ptr.startY, ptr.x - ptr.startX);
+        state.currentMg.onSwipe(state.mgState, ang);
+        ptr.startX = ptr.x;
+        ptr.startY = ptr.y;
+      }
+    });
+
+    window.addEventListener("pointerup", () => { ptr.down = false; });
+
+    document.getElementById("startBtn").addEventListener("click", startNewRun);
+    document.getElementById("retryBtn").addEventListener("click", startNewRun);
+
+    // =========================================================================
+    // 8. メインアーケード描画ループ
+    // =========================================================================
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+
+      ctx.save();
+      if (shakePower > 0.2) {
+        ctx.translate((Math.random() - 0.5) * shakePower, (Math.random() - 0.5) * shakePower);
+        shakePower *= 0.84;
+      }
+
+      // 宇宙スターフィールド背景
+      ctx.fillStyle = "#060410";
+      ctx.fillRect(0, 0, W, H);
+      bgStars.forEach(s => {
+        s.y = (s.y + s.sp * state.speed * dt) % H;
+        ctx.fillStyle = s.col;
+        ctx.fillRect(s.x, s.y, 2.5, 2.5);
+      });
+
+      if (state.phase === "micro" && state.currentMg) {
+        state.timeLeft -= dt;
+        document.getElementById("timerFill").style.transform = `scaleX(${Math.max(0, state.timeLeft / state.timeMax)})`;
+        state.currentMg.update(state.mgState, dt, state.speed);
+        if (state.phase === "micro") state.currentMg.draw(state.mgState);
+        if (state.phase === "micro" && state.timeLeft <= 0) {
+          finishMicrogame(Boolean(state.currentMg.survive));
+        }
+      } else if (state.phase === "boss") {
+        BOSS_BATTLE.update(state.mgState, dt);
+        if (state.phase === "boss") BOSS_BATTLE.draw(state.mgState);
+      }
+
+      // ドット爆発パーティクル
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2.2;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

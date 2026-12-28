@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>STAGE 5: NEON RHYTHM - HYPER WARIO-6</title>
+  <style>
+    :root {
+      --bg: #0a0312;
+      --pink: #ff007f;
+      --cyan: #00f5ff;
+      --yellow: #ffe600;
+      --lime: #00ff88;
+      --purple: #b537f2;
+      --red: #ff2a55;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040108;
+      font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', system-ui, sans-serif;
+      color: #fff;
+      touch-action: none;
+    }
+
+    .stage-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 460px;
+      margin: 0 auto;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 30%, #33092b 0%, #110521 62%, #06020d 100%);
+    }
+
+    @media (min-width: 520px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .stage-shell {
+        height: min(94dvh, 860px);
+        border-radius: 32px;
+        border: 2px solid rgba(255, 0, 127, 0.68);
+        box-shadow: 0 0 50px rgba(255, 0, 127, 0.35), inset 0 0 28px rgba(0, 245, 255, 0.16);
+      }
+    }
+
+    /* 上部HUD */
+    .hud-top {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 6px) + 8px);
+      left: 12px;
+      right: 12px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(28, 6, 30, 0.86);
+      border: 1.5px solid var(--pink);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #ff85c2;
+      box-shadow: 0 0 14px rgba(255, 0, 127, 0.4);
+      text-decoration: none;
+    }
+    .btn-back { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+    .btn-back:active { transform: scale(0.92); }
+
+    .hearts-box {
+      display: flex;
+      gap: 3px;
+      font-size: 18px;
+      filter: drop-shadow(0 0 8px rgba(255, 0, 127, 0.8));
+    }
+
+    /* ボスHP */
+    .boss-hud {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 6px) + 45px);
+      left: 14px;
+      right: 14px;
+      z-index: 24;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .boss-hud.active { display: flex; }
+    .boss-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--yellow);
+      text-shadow: 0 0 8px var(--pink);
+    }
+    .boss-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1.5px solid var(--pink);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .boss-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #00f5ff, #ff007f, #ffe600);
+      transition: width 0.12s ease-out;
+    }
+
+    /* 音シーステージキャンバス枠 */
+    .rhythm-stage {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 6px) + 78px);
+      bottom: calc(env(safe-area-inset-bottom, 8px) + 34px);
+      left: 10px;
+      right: 10px;
+      z-index: 8;
+      border-radius: 22px;
+      border: 2px solid rgba(255, 0, 127, 0.5);
+      box-shadow: 0 0 26px rgba(255, 0, 127, 0.25), inset 0 0 28px rgba(0, 0, 0, 0.85);
+      background: #070210;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 指令カットイン */
+    .command-banner {
+      position: absolute;
+      top: 20%;
+      left: 8px;
+      right: 8px;
+      z-index: 26;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.4);
+      transition: opacity 0.14s ease, transform 0.2s cubic-bezier(0.18, 1.4, 0.4, 1);
+    }
+    .command-banner.show { opacity: 1; transform: scale(1); }
+    .command-banner.mini {
+      top: calc(env(safe-area-inset-top, 6px) + 40px);
+      opacity: 0.95;
+      transform: scale(0.55);
+    }
+    .cmd-main {
+      display: inline-block;
+      padding: 6px 20px;
+      border-radius: 18px;
+      background: rgba(24, 4, 32, 0.94);
+      border: 2.5px solid var(--pink);
+      font-size: clamp(26px, 7.6vw, 37px);
+      font-weight: 900;
+      font-style: italic;
+      color: #fff;
+      text-shadow: 0 0 16px var(--pink), 0 4px 0 #000;
+      box-shadow: 0 0 28px rgba(255, 0, 127, 0.6);
+    }
+    .cmd-sub {
+      margin-top: 5px;
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--yellow);
+      text-shadow: 0 2px 6px #000, 0 0 8px #000;
+    }
+
+    /* 判定テキスト */
+    .judge-popup {
+      position: absolute;
+      inset: 0;
+      z-index: 28;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.14s, transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    .judge-popup.show { opacity: 1; transform: scale(1); }
+    .judge-text {
+      font-size: 48px;
+      font-weight: 900;
+      font-style: italic;
+      text-shadow: 0 0 25px currentColor, 0 5px 0 #000;
+    }
+
+    /* 下部タイマー */
+    .timer-wrap {
+      position: absolute;
+      bottom: calc(env(safe-area-inset-bottom, 8px) + 10px);
+      left: 14px;
+      right: 14px;
+      z-index: 25;
+      pointer-events: none;
+    }
+    .timer-track {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 0, 127, 0.7);
+      overflow: hidden;
+      box-shadow: 0 0 14px rgba(255, 0, 127, 0.4);
+    }
+    .timer-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--pink), var(--yellow));
+      transform-origin: left center;
+    }
+
+    /* オーバーレイ画面 */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: rgba(12, 3, 20, 0.91);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      text-align: center;
+    }
+    .overlay-screen.active { display: flex; }
+
+    .tag-chip {
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(255, 0, 127, 0.2);
+      border: 1px solid var(--pink);
+      color: #ff85c2;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      margin-bottom: 10px;
+    }
+
+    .big-title {
+      font-size: clamp(28px, 8vw, 38px);
+      font-weight: 900;
+      font-style: italic;
+      background: linear-gradient(90deg, #ff007f, #ffe600, #00f5ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 16px rgba(255, 0, 127, 0.6));
+      margin-bottom: 10px;
+    }
+
+    .desc-box {
+      font-size: 13px;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.86);
+      margin-bottom: 20px;
+      max-width: 340px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      max-width: 290px;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(90deg, var(--pink), #ff7700, var(--yellow));
+      color: #160312;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(255, 0, 127, 0.65);
+      transition: transform 0.12s;
+    }
+    .btn-primary:active { transform: scale(0.95); }
+
+    .btn-secondary {
+      margin-top: 12px;
+      width: 100%;
+      max-width: 290px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .cipher-reward-card {
+      width: 100%;
+      max-width: 320px;
+      margin: 14px 0 20px;
+      padding: 16px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(255, 0, 127, 0.28), rgba(255, 230, 0, 0.24));
+      border: 2px solid var(--yellow);
+      box-shadow: 0 0 35px rgba(255, 230, 0, 0.55);
+    }
+    .cipher-reward-label { font-size: 12px; font-weight: 900; color: var(--yellow); margin-bottom: 6px; }
+    .cipher-reward-char { font-size: 46px; font-weight: 900; color: #fff; text-shadow: 0 0 20px var(--yellow); }
+
+    .flash-damage { animation: dmgFlash 0.35s ease; }
+    @keyframes dmgFlash {
+      0%, 100% { box-shadow: inset 0 0 0 rgba(255, 0, 80, 0); }
+      40% { box-shadow: inset 0 0 95px rgba(255, 0, 80, 0.88); }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-shell" id="stageShell">
+    <!-- 上部HUD -->
+    <header class="hud-top">
+      <a href="menu.html" class="hud-pill btn-back" id="backMenuTop">◀ MENU</a>
+      <div class="hud-pill" id="roundBadge">BEAT // ROUND 1/8</div>
+      <div class="hearts-box" id="heartsBox">❤️❤️❤️❤️</div>
+    </header>
+
+    <!-- ボスHP -->
+    <div class="boss-hud" id="bossHud">
+      <div class="boss-label">
+        <span>🎧 BOSS: DJ OVERDRIVE (LIVE SESSION)</span>
+        <span id="bossHpText">HP 100%</span>
+      </div>
+      <div class="boss-bar-bg">
+        <div class="boss-bar-fill" id="bossBarFill"></div>
+      </div>
+    </div>
+
+    <!-- リズムキャンバス領域 -->
+    <div class="rhythm-stage">
+      <canvas id="gameCanvas" width="360" height="520"></canvas>
+    </div>
+
+    <!-- 指令バナー -->
+    <div class="command-banner" id="commandBanner">
+      <div class="cmd-main" id="cmdMain">ノーツを叩け！</div>
+      <div class="cmd-sub" id="cmdSub">ラインに重なったらタップ！</div>
+    </div>
+
+    <!-- 判定ポップ -->
+    <div class="judge-popup" id="judgePopup">
+      <div class="judge-text" id="judgeText">PERFECT!!</div>
+    </div>
+
+    <!-- タイマー -->
+    <div class="timer-wrap" id="timerWrap" style="opacity:0;">
+      <div class="timer-track">
+        <div class="timer-fill" id="timerFill"></div>
+      </div>
+    </div>
+
+    <!-- スタート画面 -->
+    <section class="overlay-screen active" id="startScreen">
+      <div class="tag-chip">STAGE 05 // SYNTH RHYTHM GROOVE</div>
+      <h1 class="big-title">NEON RHYTHM</h1>
+      <p class="desc-box" id="startDesc">
+        落下ノーツ・4拍目ジャスト撃ち・DJスクラッチ・太鼓ドンカッ・お手本ピアノなど<strong>全20種のリズムゲーム</strong>を突破し、<strong>DJボスとのライブセッション</strong>に勝利せよ！<br/>
+        <span style="color:var(--yellow);font-size:12px;">※サウンドONでのプレイが超おすすめです！</span>
+      </p>
+      <button class="btn-primary" id="startBtn" type="button">🎵 DROP THE BEAT !!</button>
+      <a href="menu.html" class="btn-secondary" id="startBackBtn">メニューへ戻る</a>
+    </section>
+
+    <!-- 幕間 -->
+    <section class="overlay-screen" id="interScreen" style="background: rgba(12, 3, 22, 0.72);">
+      <div class="tag-chip" id="interTag">FEEL THE GROOVE</div>
+      <div class="big-title" id="interTitle">LISTEN!</div>
+      <p class="desc-box" id="interSub" style="margin-bottom:0;"></p>
+    </section>
+
+    <!-- ゲームオーバー -->
+    <section class="overlay-screen" id="gameOverScreen">
+      <div class="tag-chip" style="border-color:var(--red); color:var(--red);">STAGE BOOED...</div>
+      <div class="big-title" style="background:linear-gradient(90deg,#ff2a55,#ff9900); -webkit-background-clip:text;">GAME OVER</div>
+      <p class="desc-box">グルーヴが途切れてしまった…！<br />リズムに乗ってアンコール再挑戦だ！</p>
+      <button class="btn-primary" id="retryBtn" type="button">🔥 アンコール再挑戦！</button>
+      <a href="menu.html" class="btn-secondary" id="goBackBtn">メニューへ戻る</a>
+    </section>
+
+    <!-- クリア＆暗号5文字目発表 -->
+    <section class="overlay-screen" id="clearScreen">
+      <div class="tag-chip" style="border-color:var(--yellow); color:var(--yellow);">STAGE 5 COMPLETE!!</div>
+      <div class="big-title">FULL COMBO FEVER!!</div>
+      <div class="cipher-reward-card">
+        <div class="cipher-reward-label">🔑 暗号の5番目を獲得！</div>
+        <div class="cipher-reward-char" id="cipherCharDisplay">？</div>
+      </div>
+      <p class="desc-box" style="margin-bottom:16px;">メニュー画面のスロット5に自動記録されました！</p>
+      <a href="menu.html" class="btn-primary" id="clearMenuBtn" style="text-decoration:none; display:inline-block;">🏆 メニューへ戻る</a>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. menu.html 自動暗号・進行データ連携（編集不要）
+    // =========================================================================
+    const STAGE_ID = 5;
+    const STORAGE_MASK_KEY = "hyper_wario6_mask";
+    const STORAGE_CHUNKS_KEY = "hyper_wario6_chunks";
+    const SALT = 0x5A;
+
+    function deobfuscate(hex) {
+      if (!hex || hex.length % 2 !== 0) return "";
+      try {
+        const bytes = new Uint8Array(hex.length / 2);
+        for (let i = 0; i < bytes.length; i++) {
+          const b = parseInt(hex.substr(i * 2, 2), 16);
+          bytes[i] = (b ^ (SALT + ((i * 13) & 0xff))) & 0xff;
+        }
+        return new TextDecoder().decode(bytes);
+      } catch (e) { return ""; }
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let clearedMask = parseInt(urlParams.get("p") || "0", 10) || 0;
+    try { clearedMask |= parseInt(localStorage.getItem(STORAGE_MASK_KEY) || "0", 10) || 0; } catch (e) {}
+
+    function resolveStageCipher() {
+      const urlKey = urlParams.get("k");
+      if (urlKey) return deobfuscate(urlKey);
+      try {
+        const raw = localStorage.getItem(STORAGE_CHUNKS_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (arr && arr[STAGE_ID - 1]) return deobfuscate(arr[STAGE_ID - 1]);
+        }
+      } catch (e) {}
+      return "";
+    }
+
+    const stageCipherChar = resolveStageCipher();
+    function syncMenuLinks() {
+      const href = `menu.html?p=${clearedMask}`;
+      document.getElementById("backMenuTop").href = href;
+      document.getElementById("startBackBtn").href = href;
+      document.getElementById("goBackBtn").href = href;
+      if (!stageCipherChar) {
+        document.getElementById("startDesc").innerHTML =
+          "⚠️ <strong>menu.html</strong> から開くと暗号データが自動連携されます。<br/>このまま全20種のリズムゲームを遊べます！";
+      }
+    }
+    syncMenuLinks();
+
+    // =========================================================================
+    // 2. Web Audio API 本格ドラムマシン ＆ シンセサイザー
+    // =========================================================================
+    let audioCtx = null;
+    let eqPulse = 0;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSynth(freq, type = "sawtooth", dur = 0.14, slide = null, vol = 0.14) {
+      const ctx = ensureAudio();
+      eqPulse = Math.min(1, eqPulse + 0.45);
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+
+    // ドラムキット音源
+    const DRUM = {
+      kick: () => playSynth(155, "sine", 0.16, 38, 0.28),
+      snare: () => {
+        playSynth(240, "triangle", 0.09, 110, 0.18);
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const bufSize = ctx.sampleRate * 0.08;
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const gain = ctx.createGain();
+        gain.gain.value = 0.14;
+        noise.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      },
+      hat: () => playSynth(1800, "square", 0.035, 3200, 0.06),
+      clap: () => {
+        playSynth(880, "triangle", 0.06, 420, 0.16);
+        setTimeout(() => playSynth(1120, "sawtooth", 0.07, 500, 0.14), 22);
+      },
+      scratch: () => playSynth(360, "sawtooth", 0.09, 1280, 0.15),
+      taikoDon: () => playSynth(130, "sine", 0.18, 65, 0.3),
+      taikoKa: () => playSynth(960, "triangle", 0.06, 620, 0.18),
+      note: (idx) => {
+        const scale = [523.25, 659.25, 783.99, 1046.5];
+        playSynth(scale[idx % scale.length], "triangle", 0.16, null, 0.17);
+      },
+      win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playSynth(f, "triangle", 0.11, null, 0.16), i * 55)),
+      miss: () => {
+        playSynth(185, "sawtooth", 0.18, 88, 0.2);
+        setTimeout(() => playSynth(132, "sawtooth", 0.26, 58, 0.2), 130);
+      },
+      speedUp: () => [440, 554, 659, 880, 1174].forEach((f, i) => setTimeout(() => playSynth(f, "sawtooth", 0.08, null, 0.15), i * 55)),
+      bossWarn: () => { for (let i = 0; i < 3; i++) setTimeout(() => playSynth(290, "sawtooth", 0.22, 145, 0.2), i * 230); },
+      fanfare: () => [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach((f, i) =>
+        setTimeout(() => playSynth(f, "triangle", i === 6 ? 0.52 : 0.13, null, 0.18), i * 110))
+    };
+
+    // =========================================================================
+    // 3. ネオンスペクトラム描画エンジン（360×520）
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = 360, H = 520;
+
+    const particles = [];
+    const rings = [];
+    let shake = 0;
+
+    function spawnBurst(x, y, color = "#ff007f", count = 20) {
+      rings.push({ x, y, r: 10, color, life: 1 });
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+        const sp = 70 + Math.random() * 210;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          s: 3 + Math.random() * 4,
+          color,
+          life: 1
+        });
+      }
+    }
+
+    const ptr = { x: W / 2, y: H / 2, startX: W / 2, startY: H / 2, lastX: W / 2, dx: 0, dy: 0, down: false };
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // =========================================================================
+    // 4. 全20種のネオンリズム・ミニゲーム実装
+    // =========================================================================
+    const MICROGAMES = [
+      // 1. 3レーン・ビートドロップ
+      {
+        cmd: "ノーツを叩け！", sub: "判定ラインに来たらレーンをタップ！", dur: 4.5,
+        init(st) {
+          const lanes = shuffle([0, 1, 2]);
+          st.notes = [
+            { lane: lanes[0], y: -20, hit: false },
+            { lane: lanes[1], y: -155, hit: false },
+            { lane: lanes[2], y: -290, hit: false }
+          ];
+          st.hitY = 420;
+        },
+        update(st, dt, speed) {
+          for (const n of st.notes) {
+            if (n.hit) continue;
+            n.y += 220 * speed * dt;
+            if (n.y > st.hitY + 56) { finishMicrogame(false); return; }
+          }
+        },
+        onDown(st) {
+          const tappedLane = Math.min(2, Math.max(0, Math.floor(ptr.x / (W / 3))));
+          for (const n of st.notes) {
+            if (!n.hit && n.lane === tappedLane && Math.abs(n.y - st.hitY) < 58) {
+              n.hit = true;
+              DRUM.note(tappedLane);
+              spawnBurst(60 + tappedLane * 120, st.hitY, ["#00f5ff", "#ffe600", "#ff007f"][tappedLane], 18);
+              if (st.notes.every(x => x.hit)) finishMicrogame(true);
+              return;
+            }
+          }
+          DRUM.hat();
+        },
+        draw(st) {
+          const cols = ["#00f5ff", "#ffe600", "#ff007f"];
+          for (let i = 0; i < 3; i++) {
+            const cx = 60 + i * 120;
+            ctx.strokeStyle = "rgba(255,255,255,0.16)";
+            ctx.beginPath(); ctx.moveTo(i * 120, 0); ctx.lineTo(i * 120, H); ctx.stroke();
+            ctx.strokeStyle = cols[i]; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(cx, st.hitY, 32, 0, Math.PI * 2); ctx.stroke();
+          }
+          st.notes.forEach(n => {
+            if (n.hit) return;
+            const cx = 60 + n.lane * 120;
+            ctx.fillStyle = cols[n.lane];
+            ctx.beginPath(); ctx.arc(cx, n.y, 26, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.beginPath(); ctx.arc(cx, n.y, 10, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+      },
+
+      // 2. １・２・３・ハイ！（4拍目ジャストタップ）
+      {
+        cmd: "４拍目でハイ！", sub: "1・2・3のリズムで『4』でタップ！", dur: 4.3,
+        init(st) {
+          st.beatInterval = 0.62;
+          st.t = 0;
+          st.lastBeat = -1;
+          st.done = false;
+        },
+        update(st, dt, speed) {
+          if (st.done) return;
+          st.t += dt * speed;
+          const b = Math.floor(st.t / st.beatInterval);
+          if (b > st.lastBeat && b <= 3) {
+            st.lastBeat = b;
+            if (b < 3) DRUM.hat();
+            else DRUM.kick();
+          }
+          if (st.t > st.beatInterval * 3 + 0.42) finishMicrogame(false);
+        },
+        onDown(st) {
+          if (st.done) return;
+          st.done = true;
+          const targetT = st.beatInterval * 3;
+          const ok = Math.abs(st.t - targetT) < 0.28;
+          if (ok) {
+            DRUM.clap();
+            spawnBurst(W / 2, H / 2, "#ffe600", 30);
+          }
+          finishMicrogame(ok);
+        },
+        draw(st) {
+          const labels = ["1", "2", "3", "ハイ!"];
+          for (let i = 0; i < 4; i++) {
+            const x = 52 + i * 85;
+            const active = st.lastBeat === i;
+            ctx.fillStyle = i === 3 ? (active ? "#ffe600" : "rgba(255,230,0,0.25)") : (active ? "#00f5ff" : "rgba(255,255,255,0.18)");
+            ctx.beginPath(); ctx.arc(x, 250, active ? 38 : 30, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = active ? "#111" : "#fff";
+            ctx.font = "bold 22px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(labels[i], x, 258);
+          }
+        }
+      },
+
+      // 3. DJターンテーブル・スクラッチ
+      {
+        cmd: "スクラッチしろ！", sub: "レコードを左右に5回こすれ！", dur: 4.0,
+        init(st) {
+          st.ang = 0;
+          st.count = 0;
+          st.lastDir = 0;
+        },
+        update(st, dt) {
+          st.ang += dt * 2;
+          if (ptr.down && Math.abs(ptr.dx) > 10) {
+            const dir = Math.sign(ptr.dx);
+            st.ang += ptr.dx * 0.05;
+            if (dir !== st.lastDir) {
+              st.lastDir = dir;
+              st.count++;
+              DRUM.scratch();
+              spawnBurst(W / 2 + dir * 70, 270, "#00f5ff", 10);
+              if (st.count >= 5) finishMicrogame(true);
+            }
+          }
+        },
+        draw(st) {
+          ctx.save();
+          ctx.translate(W / 2, 270);
+          ctx.rotate(st.ang);
+          ctx.fillStyle = "#161224";
+          ctx.beginPath(); ctx.arc(0, 0, 125, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#ff007f"; ctx.lineWidth = 6; ctx.stroke();
+          ctx.strokeStyle = "#00f5ff"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(0, 0, 82, 0, Math.PI); ctx.stroke();
+          ctx.fillStyle = "#ffe600";
+          ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#111";
+          ctx.fillRect(-6, -34, 12, 24);
+          ctx.restore();
+
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 22px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`SCRATCH: ${st.count} / 5`, W / 2, 105);
+        }
+      },
+
+      // 4. リズム空手（飛んでくる鉢植えを輪の中で撃て！）
+      {
+        cmd: "輪の中で撃て！", sub: "リズムに乗って飛来物をパンチ！", dur: 4.1,
+        init(st) {
+          st.t = 0;
+          st.potX = -40;
+          st.potY = 120;
+          st.hit = false;
+          DRUM.hat();
+          setTimeout(() => { if (state.phase === "micro") DRUM.snare(); }, 450);
+        },
+        update(st, dt, speed) {
+          if (st.hit) return;
+          st.t += dt * speed;
+          if (st.t > 0.45) {
+            const p = (st.t - 0.45) / 0.85;
+            st.potX = -20 + p * 290;
+            st.potY = 130 + Math.sin(p * Math.PI) * -70 + p * 170;
+            if (p > 1.25) finishMicrogame(false);
+          }
+        },
+        onDown(st) {
+          if (st.hit) return;
+          st.hit = true;
+          const d = Math.hypot(st.potX - 245, st.potY - 285);
+          if (d < 64) {
+            DRUM.kick();
+            DRUM.clap();
+            shake = 9;
+            spawnBurst(245, 285, "#ffe600", 32);
+            finishMicrogame(true);
+          } else {
+            finishMicrogame(false);
+          }
+        },
+        draw(st) {
+          ctx.strokeStyle = "#00ff88"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(245, 285, 44, 0, Math.PI * 2); ctx.stroke();
+          ctx.font = "44px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("🥊", 295, 300);
+          ctx.fillText("🪴", st.potX, st.potY + 14);
+        }
+      },
+
+      // 5. ロングノーツ・レーザーホールド
+      {
+        cmd: "長押しキープ！", sub: "画面を押したままゲージを満タンに！", dur: 4.2,
+        init(st) {
+          st.prog = 0;
+          st.soundTick = 0;
+        },
+        update(st, dt, speed) {
+          if (ptr.down) {
+            st.prog += dt * speed * 0.62;
+            st.soundTick += dt;
+            if (st.soundTick > 0.12) {
+              st.soundTick = 0;
+              playSynth(440 + st.prog * 440, "triangle", 0.1, null, 0.12);
+              spawnBurst(W / 2, 370, "#00f5ff", 5);
+            }
+            if (st.prog >= 1) {
+              DRUM.win();
+              spawnBurst(W / 2, 260, "#ffe600", 30);
+              finishMicrogame(true);
+            }
+          }
+        },
+        draw(st) {
+          ctx.fillStyle = "rgba(255,255,255,0.12)";
+          ctx.fillRect(W / 2 - 36, 95, 72, 290);
+          const h = Math.min(1, st.prog) * 290;
+          ctx.fillStyle = "#00f5ff";
+          ctx.fillRect(W / 2 - 36, 385 - h, 72, h);
+          ctx.strokeStyle = "#ffe600"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(W / 2, 385, 46, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(ptr.down ? "⚡ HOLDING!!" : "👇 ここを長押し！", W / 2, 460);
+        }
+      },
+
+      // 6. メトロノーム中央ジャスト
+      {
+        cmd: "真ん中でタップ！", sub: "振り子が中央ラインに来たら押せ！", dur: 4.0,
+        init(st) {
+          st.t = 0.8;
+          st.lastSide = 1;
+        },
+        update(st, dt, speed) {
+          st.t += dt * 3.6 * speed;
+          st.ang = Math.sin(st.t) * 0.75;
+          const side = Math.sign(st.ang);
+          if (side !== st.lastSide && side !== 0) {
+            st.lastSide = side;
+            DRUM.hat();
+          }
+        },
+        onDown(st) {
+          if (Math.abs(st.ang) < 0.25) {
+            DRUM.clap();
+            spawnBurst(W / 2, 210, "#00ff88", 28);
+            finishMicrogame(true);
+          } else {
+            finishMicrogame(false);
+          }
+        },
+        draw(st) {
+          ctx.strokeStyle = "rgba(0,255,136,0.5)";
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(W / 2, 110); ctx.lineTo(W / 2, 390); ctx.stroke();
+
+          ctx.save();
+          ctx.translate(W / 2, 390);
+          ctx.rotate(st.ang);
+          ctx.strokeStyle = "#ff007f"; ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -240); ctx.stroke();
+          ctx.fillStyle = "#ffe600";
+          ctx.beginPath(); ctx.arc(0, -200, 24, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      },
+
+      // 7. 太鼓ドン・カッ3連コンボ
+      {
+        cmd: "ドン・カッ叩き！", sub: "赤＝太鼓の中央、青＝外のフチを押せ！", dur: 4.4,
+        init(st) {
+          st.seq = Array.from({ length: 3 }, () => (Math.random() > 0.5 ? "don" : "ka"));
+          st.step = 0;
+        },
+        update() {},
+        onDown(st) {
+          const dist = Math.hypot(ptr.x - W / 2, ptr.y - 320);
+          if (dist > 155) return;
+          const type = dist < 82 ? "don" : "ka";
+          if (type === "don") DRUM.taikoDon(); else DRUM.taikoKa();
+
+          if (type === st.seq[st.step]) {
+            spawnBurst(ptr.x, ptr.y, type === "don" ? "#ff2a55" : "#00f5ff", 16);
+            st.step++;
+            if (st.step >= 3) finishMicrogame(true);
+          } else {
+            finishMicrogame(false);
+          }
+        },
+        draw(st) {
+          // 譜面ガイド
+          for (let i = 0; i < 3; i++) {
+            const x = 100 + i * 80;
+            const done = i < st.step;
+            const isDon = st.seq[i] === "don";
+            ctx.globalAlpha = done ? 0.25 : 1;
+            ctx.fillStyle = isDon ? "#ff2a55" : "#00f5ff";
+            ctx.beginPath(); ctx.arc(x, 115, i === st.step ? 30 : 24, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+            ctx.fillText(isDon ? "ドン" : "カッ", x, 121);
+          }
+          ctx.globalAlpha = 1;
+
+          // 太鼓本体（外リム＝青カッ、内面＝赤ドン）
+          ctx.fillStyle = "#00b8ff";
+          ctx.beginPath(); ctx.arc(W / 2, 320, 138, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ff2a55";
+          ctx.beginPath(); ctx.arc(W / 2, 320, 80, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(W / 2, 320, 80, 0, Math.PI * 2); ctx.stroke();
+        }
+      },
+
+      // 8. シンセウェーブ追従スライダー
+      {
+        cmd: "波形をなぞれ！", sub: "左右スライドで光のメロディを追え！", dur: 4.0, survive: true,
+        init(st) {
+          st.t = 0;
+          st.sx = W / 2;
+          st.soundTimer = 0;
+        },
+        update(st, dt, speed) {
+          st.t += dt * 2.4 * speed;
+          if (ptr.down) st.sx = Math.max(40, Math.min(W - 40, ptr.x));
+          const targetX = W / 2 + Math.sin(st.t) * 105;
+          st.targetX = targetX;
+
+          st.soundTimer -= dt;
+          if (st.soundTimer <= 0) {
+            st.soundTimer = 0.16;
+            playSynth(420 + targetX * 1.4, "sine", 0.12, null, 0.1);
+          }
+
+          if (st.t > 0.7 && Math.abs(st.sx - targetX) > 74) {
+            finishMicrogame(false);
+          }
+        },
+        draw(st) {
+          ctx.strokeStyle = "#00ff88"; ctx.lineWidth = 10;
+          ctx.beginPath();
+          for (let y = 0; y <= 410; y += 16) {
+            const futureT = st.t + (410 - y) * 0.008;
+            const wx = W / 2 + Math.sin(futureT) * 105;
+            y === 0 ? ctx.moveTo(wx, y) : ctx.lineTo(wx, y);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(st.targetX || W / 2, 410, 48, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.fillStyle = "#ffe600";
+          ctx.beginPath(); ctx.arc(st.sx, 410, 24, 0, Math.PI * 2); ctx.fill();
+        }
+      },
+
+      // 9. レコード針ドロップ
+      {
+        cmd: "金の溝で落とせ！", sub: "ゴールドゾーンが真上に来たらタップ！", dur: 4.0,
+        init(st) {
+          st.ang = 2.0;
+        },
+        update(st, dt, speed) {
+          st.ang = (st.ang + dt * 3.2 * speed) % (Math.PI * 2);
+        },
+        onDown(st) {
+          // 真上(-Math.PI/2 = 3*Math.PI/2)との角度差判定
+          const diff = Math.abs(Math.atan2(Math.sin(st.ang + Math.PI / 2), Math.cos(st.ang + Math.PI / 2)));
+          if (diff < 0.52) {
+            DRUM.win();
+            spawnBurst(W / 2, 165, "#ffe600", 30);
+            finishMicrogame(true);
+          } else {
+            finishMicrogame(false);
+          }
+        },
+        draw(st) {
+          ctx.save();
+          ctx.translate(W / 2, 285);
+          ctx.rotate(st.ang);
+          ctx.fillStyle = "#1a1028";
+          ctx.beginPath(); ctx.arc(0, 0, 120, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffe600";
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 120, -0.45, 0.45); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#ff007f";
+          ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+
+          // 真上のレコード針マーカー
+          ctx.fillStyle = "#00f5ff";
+          ctx.beginPath(); ctx.moveTo(W / 2, 160); ctx.lineTo(W / 2 - 16, 125); ctx.lineTo(W / 2 + 16, 125); ctx.closePath(); ctx.fill();
+        }
+      },
+
+      // 10. コール＆レスポンス・3鍵盤ピアノ
+      {
+        cmd: "マネして弾け！", sub: "光った順番通りに3回タップ！", dur: 4.8,
+        init(st) {
+          st.seq = [0, 1, 2].map(() => Math.floor(Math.random() * 3));
+          st.litKey = -1;
+          st.demoIdx = 0;
+          st.timer = 0.25;
+          st.inputMode = false;
+          st.userStep = 0;
+        },
+        update(st, dt, speed) {
+          if (st.inputMode) return;
+          st.timer -= dt * speed;
+          if (st.timer <= 0) {
+            if (st.demoIdx < 3) {
+              const k = st.seq[st.demoIdx];
+              st.litKey = k;
+              DRUM.note(k);
+              st.demoIdx++;
+              st.timer = 0.44;
+              setTimeout(() => { st.litKey = -1; }, 240);
+            } else {
+              st.inputMode = true;
+              st.litKey = -1;
+            }
+          }
+        },
+        onDown(st) {
+          if (!st.inputMode || ptr.y < 200) return;
+          const k = Math.min(2, Math.max(0, Math.floor((ptr.x - 24) / 104)));
+          st.litKey = k;
+          DRUM.note(k);
+          setTimeout(() => { st.litKey = -1; }, 160);
+
+          if (k === st.seq[st.userStep]) {
+            spawnBurst(76 + k * 104, 340, "#00ff88", 14);
+            st.userStep++;
+            if (st.userStep >= 3) finishMicrogame(true);
+          } else {
+            finishMicrogame(false);
+          }
+        },
+        draw(st) {
+          ctx.fillStyle = st.inputMode ? "#00ff88" : "#ffe600";
+          ctx.font = "bold 22px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(st.inputMode ? "🎹 あなたの番！弾いて！" : "👂 お手本を聴いて覚えろ…", W / 2, 155);
+
+          const cols = ["#00f5ff", "#ffe600", "#ff007f"];
+          for (let i = 0; i < 3; i++) {
+            const x = 28 + i * 104;
+            ctx.fillStyle = st.litKey === i ? cols[i] : "rgba(255,255,255,0.14)";
+            ctx.fillRect(x, 220, 96, 220);
+            ctx.strokeStyle = cols[i]; ctx.lineWidth = 3;
+            ctx.strokeRect(x, 220, 96, 220);
+          }
+        }
+      },
+
+      // 11. ビートなわとび（2回ジャンプ）
+      {
+        cmd: "リズムなわとび！", sub: "縄が足元に来る拍で2回ジャンプ！", dur: 4.4, survive: true,
+        init(st) {
+          st.phase = 0;
+          st.py = 0;
+          st.vy = 0;
+        },
+        update(st, dt, speed) {
+          const prev = st.phase;
+          st.phase += dt * 3.1 * speed;
+          st.vy -= 850 * dt;
+          st.py = Math.max(0, st.py + st.vy * dt);
+
+          // 位相が Math.PI*2 の倍数を跨いだ瞬間＝足元通過！
+          if (Math.floor(prev / (Math.PI * 2)) < Math.floor(st.phase / (Math.PI * 2))) {
+            DRUM.hat();
+            if (st.py < 24) {
+              finishMicrogame(false);
+            } else {
+              spawnBurst(W / 2, 360, "#00ff88", 16);
+            }
+          }
+        },
+        onDown(st) {
+          if (st.py <= 5) {
+            DRUM.kick();
+            st.vy = 340;
+          }
+        },
+        draw(st) {
+          const ropeY = 270 + Math.cos(st.phase) * 125;
+          ctx.strokeStyle = "#ffe600"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(40, 270); ctx.quadraticCurveTo(W / 2, ropeY, W - 40, 270); ctx.stroke();
+
+          ctx.font = "56px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("🕺", W / 2, 365 - st.py);
+        }
+      },
+
+      // 12. ビルドアップ＆上フリック・ドロップ！
+      {
+        cmd: "溜めて上スワイプ！", sub: "緑のDROPゾーンに入ったら上へ弾け！", dur: 4.1,
+        init(st) {
+          st.lv = 0;
+          st.done = false;
+        },
+        update(st, dt, speed) {
+          if (st.done) return;
+          st.lv += dt * 38 * speed;
+          if (st.lv >= 100) finishMicrogame(false);
+        },
+        onUp(st) {
+          if (st.done || ptr.y - ptr.startY > -24) return;
+          st.done = true;
+          const ok = st.lv >= 62 && st.lv <= 94;
+          if (ok) {
+            DRUM.kick(); DRUM.clap();
+            spawnBurst(W / 2, 180, "#00ff88", 34);
+          }
+          finishMicrogame(ok);
+        },
+        draw(st) {
+          ctx.fillStyle = "rgba(255,255,255,0.12)";
+          ctx.fillRect(W / 2 - 42, 90, 84, 320);
+          ctx.fillStyle = "rgba(0,255,136,0.38)";
+          ctx.fillRect(W / 2 - 42, 90 + 320 * 0.06, 84, 320 * 0.32);
+
+          const h = (Math.min(100, st.lv) / 100) * 320;
+          ctx.fillStyle = "#ff007f";
+          ctx.fillRect(W / 2 - 36, 410 - h, 72, h);
+          ctx.fillStyle = "#ffe600"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("⬆ DROP ZONE で上フリック!", W / 2, 455);
+        }
+      },
+
+      // 13. 心電図パルス2連ヒット
+      {
+        cmd: "波形をキャッチ！", sub: "光る山がハートに来たらタップ！(2回)", dur: 4.3,
+        init(st) {
+          st.pulses = [{ x: W + 20, hit: false }, { x: W + 185, hit: false }];
+          st.targetX = 95;
+        },
+        update(st, dt, speed) {
+          for (const p of st.pulses) {
+            if (p.hit) continue;
+            p.x -= 155 * speed * dt;
+            if (p.x < st.targetX - 52) { finishMicrogame(false); return; }
+          }
+        },
+        onDown(st) {
+          for (const p of st.pulses) {
+            if (!p.hit && Math.abs(p.x - st.targetX) < 52) {
+              p.hit = true;
+              DRUM.kick();
+              spawnBurst(st.targetX, 270, "#00ff88", 18);
+              if (st.pulses.every(x => x.hit)) finishMicrogame(true);
+              return;
+            }
+          }
+        },
+        draw(st) {
+          ctx.strokeStyle = "rgba(0,255,136,0.35)"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, 270); ctx.lineTo(W, 270); ctx.stroke();
+
+          ctx.strokeStyle = "#ff007f"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(st.targetX, 270, 38, 0, Math.PI * 2); ctx.stroke();
+          ctx.font = "28px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("💓", st.targetX, 280);
+
+          st.pulses.forEach(p => {
+            if (p.hit) return;
+            ctx.strokeStyle = "#00ff88"; ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(p.x - 22, 270);
+            ctx.lineTo(p.x - 8, 205);
+            ctx.lineTo(p.x + 8, 330);
+            ctx.lineTo(p.x + 22, 270);
+            ctx.stroke();
+          });
+        }
+      },
+
+      // 14. 縮小ビートリング2連続ジャスト
+      {
+        cmd: "輪が重なったら押せ！", sub: "2回連続ジャストタップ！", dur: 4.3,
+        init(st) {
+          st.rad = 155;
+          st.goalRad = 58;
+          st.left = 2;
+        },
+        update(st, dt, speed) {
+          st.rad -= 105 * speed * dt;
+          if (st.rad < 24) finishMicrogame(false);
+        },
+        onDown(st) {
+          if (Math.abs(st.rad - st.goalRad) < 32) {
+            DRUM.clap();
+            spawnBurst(W / 2, 270, "#00f5ff", 22);
+            st.left--;
+            if (st.left <= 0) finishMicrogame(true);
+            else st.rad = 155;
+          } else {
+            finishMicrogame(false);
+          }
+        },
+        draw(st) {
+          ctx.strokeStyle = "#ffe600"; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(W / 2, 270, st.goalRad, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.strokeStyle = "#00f5ff"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(W / 2, 270, Math.max(10, st.rad), 0, Math.PI * 2); ctx.stroke();
+        }
+      },
+
+      // 15. ドラムロール10連打フィニッシュ
+      {
+        cmd: "ドラム10連打！", sub: "高速タップでロールを決めろ！", dur: 3.7,
+        init(st) { st.hits = 0; },
+        update() {},
+        onDown(st) {
+          st.hits++;
+          DRUM.snare();
+          spawnBurst(ptr.x, ptr.y, "#ffe600", 8);
+          if (st.hits >= 10) {
+            DRUM.clap();
+            spawnBurst(W / 2, 280, "#00ff88", 34);
+            finishMicrogame(true);
+          }
+        },
+        draw(st) {
+          ctx.fillStyle = "#ff007f";
+          ctx.beginPath(); ctx.arc(W / 2, 295, 115, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(W / 2, 295, 92, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#111"; ctx.font = "bold 36px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(`残り ${10 - st.hits}`, W / 2, 308);
+        }
+      },
+
+      // 16. ダンスフロアL・Rステップ
+      {
+        cmd: "光る床を踏め！", sub: "左右の光るパネルを4回タップ！", dur: 4.1,
+        init(st) {
+          st.side = Math.random() > 0.5 ? 1 : 0;
+          st.left = 4;
+        },
+        update() {},
+        onDown(st) {
+          const tapped = ptr.x < W / 2 ? 0 : 1;
+          if (tapped === st.side) {
+            DRUM.note(st.left);
+            spawnBurst(tapped === 0 ? 95 : 265, 290, "#00ff88", 16);
+            st.left--;
+            st.side = 1 - st.side;
+            if (st.left <= 0) finishMicrogame(true);
+          } else {
+            finishMicrogame(false);
+          }
+        },
+        draw(st) {
+          [0, 1].forEach(i => {
+            const x = i === 0 ? 25 : 190;
+            const active = st.side === i;
+            ctx.fillStyle = active ? "#00ff88" : "rgba(255,255,255,0.1)";
+            ctx.fillRect(x, 170, 145, 230);
+            ctx.fillStyle = active ? "#051510" : "#fff";
+            ctx.font = "bold 34px sans-serif"; ctx.textAlign = "center";
+            ctx.fillText(i === 0 ? "◀ L" : "R ▶", x + 72, 295);
+          });
+        }
+      },
+
+      // 17. 休符トラップ（緑は叩く、赤×は絶対触るな！）
+      {
+        cmd: "緑だけ叩け！", sub: "赤の『休符×』では絶対に押すな！", dur: 4.4,
+        init(st) {
+          const restIdx = 1 + Math.floor(Math.random() * 2); // 2拍目か3拍目が休符
+          st.beats = [0, 1, 2, 3].map(i => ({ rest: i === restIdx, hit: false }));
+          st.t = -0.35;
+          st.cur = -1;
+        },
+        update(st, dt, speed) {
+          st.t += dt * speed;
+          const idx = Math.floor(st.t / 0.72);
+          if (idx !== st.cur && idx >= 0 && idx < 4) {
+            if (st.cur >= 0 && !st.beats[st.cur].rest && !st.beats[st.cur].hit) {
+              finishMicrogame(false);
+              return;
+            }
+            st.cur = idx;
+            DRUM.hat();
+          }
+          if (idx >= 4) {
+            const last = st.beats[3];
+            finishMicrogame(last.rest || last.hit);
+          }
+        },
+        onDown(st) {
+          if (st.cur < 0 || st.cur > 3) return;
+          const b = st.beats[st.cur];
+          if (b.rest) {
+            finishMicrogame(false);
+          } else if (!b.hit) {
+            b.hit = true;
+            DRUM.clap();
+            spawnBurst(52 + st.cur * 85, 270, "#00ff88", 16);
+          }
+        },
+        draw(st) {
+          st.beats.forEach((b, i) => {
+            const x = 52 + i * 85;
+            const active = st.cur === i;
+            ctx.fillStyle = b.rest ? "#ff2a55" : (b.hit ? "#00ff88" : "rgba(0,245,255,0.35)");
+            ctx.beginPath(); ctx.arc(x, 270, active ? 38 : 28, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#fff"; ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center";
+            ctx.fillText(b.rest ? "✖休" : "♪", x, 278);
+          });
+        }
+      },
+
+      // 18. サイレントカウントダウン「0」ジャスト発射
+      {
+        cmd: "『０』の拍で押せ！", sub: "3・2・1のリズムを数えて0でタップ！", dur: 4.5,
+        init(st) {
+          st.interval = 0.65;
+          st.t = 0;
+          st.last = -1;
+          st.done = false;
+        },
+        update(st, dt, speed) {
+          if (st.done) return;
+          st.t += dt * speed;
+          const step = Math.floor(st.t / st.interval);
+          if (step > st.last && step < 3) {
+            st.last = step;
+            DRUM.hat();
+          }
+          if (st.t > st.interval * 3 + 0.42) finishMicrogame(false);
+        },
+        onDown(st) {
+          if (st.done) return;
+          st.done = true;
+          const ok = Math.abs(st.t - st.interval * 3) < 0.3;
+          if (ok) {
+            DRUM.kick(); DRUM.win();
+            spawnBurst(W / 2, 250, "#ffe600", 34);
+          }
+          finishMicrogame(ok);
+        },
+        draw(st) {
+          const step = Math.floor(st.t / st.interval);
+          const txt = step === 0 ? "3" : step === 1 ? "2" : "？";
+          ctx.fillStyle = "#00f5ff"; ctx.font = "bold 86px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(txt, W / 2, 285);
+        }
+      },
+
+      // 19. 応援クラップ（点滅サークルに合わせて3回手拍子）
+      {
+        cmd: "リズム手拍子！", sub: "輪が光った瞬間にタップ！(3回)", dur: 4.5,
+        init(st) {
+          st.t = -0.2;
+          st.beat = -1;
+          st.hits = 0;
+        },
+        update(st, dt, speed) {
+          st.t += dt * speed;
+          const b = Math.floor(st.t / 0.78);
+          if (b > st.beat && b >= 0 && b < 3) {
+            st.beat = b;
+            DRUM.kick();
+          }
+          if (st.t > 0.78 * 3 + 0.35 && st.hits < 3) finishMicrogame(false);
+        },
+        onDown(st) {
+          const phase = ((st.t % 0.78) + 0.78) % 0.78;
+          if (phase < 0.34 || phase > 0.62) {
+            DRUM.clap();
+            st.hits++;
+            spawnBurst(W / 2, 275, "#ffe600", 18);
+            if (st.hits >= 3) finishMicrogame(true);
+          } else {
+            finishMicrogame(false);
+          }
+        },
+        draw(st) {
+          const phase = ((st.t % 0.78) + 0.78) % 0.78;
+          const glow = phase < 0.25;
+          ctx.fillStyle = glow ? "#ffe600" : "rgba(255,0,127,0.35)";
+          ctx.beginPath(); ctx.arc(W / 2, 275, glow ? 92 : 70, 0, Math.PI * 2); ctx.fill();
+          ctx.font = "52px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("👏", W / 2, 292);
+          ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif";
+          ctx.fillText(`CLAP: ${st.hits} / 3`, W / 2, 415);
+        }
+      },
+
+      // 20. スポットライト・フィニッシュポーズ
+      {
+        cmd: "光が重なったらポーズ！", sub: "2つのライトが中央で重なる瞬間に押せ！", dur: 4.0,
+        init(st) {
+          st.t = 0.5;
+        },
+        update(st, dt, speed) {
+          st.t += dt * 2.8 * speed;
+          st.offset = Math.cos(st.t) * 125;
+        },
+        onDown(st) {
+          if (Math.abs(st.offset) < 42) {
+            DRUM.clap(); DRUM.win();
+            spawnBurst(W / 2, 290, "#ffe600", 35);
+            finishMicrogame(true);
+          } else {
+            finishMicrogame(false);
+          }
+        },
+        draw(st) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.fillStyle = "rgba(0, 245, 255, 0.42)";
+          ctx.beginPath(); ctx.arc(W / 2 - st.offset, 290, 65, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255, 0, 127, 0.42)";
+          ctx.beginPath(); ctx.arc(W / 2 + st.offset, 290, 65, 0, Math.PI * 2); ctx.fill();
+          ctx.globalCompositeOperation = "source-over";
+
+          ctx.font = "64px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("🕺", W / 2, 310);
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 5. 最終ボス戦：VS DJ OVERDRIVE（リアルタイムBGM × 3レーン＋スクラッチセッション）
+    // =========================================================================
+    const BOSS_BATTLE = {
+      maxHp: 16,
+      init(st) {
+        st.hp = this.maxHp;
+        st.combo = 0;
+        st.beatTimer = 0;
+        st.beatCount = 0;
+        st.notes = [];
+        st.hitY = 430;
+        updateBossUI(st);
+      },
+      update(st, dt) {
+        // 128BPM 相当（1拍 = 0.468s）でリアルタイムテクノビート生成＆ノーツ排出！
+        st.beatTimer -= dt;
+        if (st.beatTimer <= 0) {
+          st.beatTimer = 0.46;
+          const step = st.beatCount % 4;
+          if (step === 0 || step === 2) DRUM.kick();
+          else DRUM.snare();
+          playSynth([130.8, 164.8, 196.0, 146.8][step], "sawtooth", 0.18, null, 0.09);
+
+          const isGold = st.beatCount % 5 === 4;
+          st.notes.push({
+            lane: Math.floor(Math.random() * 3),
+            y: 85,
+            gold: isGold
+          });
+          st.beatCount++;
+        }
+
+        for (let i = st.notes.length - 1; i >= 0; i--) {
+          const n = st.notes[i];
+          n.y += 235 * dt;
+          if (n.y > st.hitY + 54) {
+            st.notes.splice(i, 1);
+            st.combo = 0;
+            damagePlayerInBoss();
+            if (state.phase !== "boss") return;
+          }
+        }
+      },
+      onDown(st) {
+        const lane = Math.min(2, Math.max(0, Math.floor(ptr.x / (W / 3))));
+        for (let i = 0; i < st.notes.length; i++) {
+          const n = st.notes[i];
+          if (n.lane === lane && Math.abs(n.y - st.hitY) < 62) {
+            st.notes.splice(i, 1);
+            st.combo++;
+            if (n.gold) {
+              DRUM.scratch();
+              st.hp -= 2;
+              shake = 7;
+              spawnBurst(60 + lane * 120, st.hitY, "#ffe600", 26);
+            } else {
+              DRUM.note(lane);
+              st.hp -= 1;
+              spawnBurst(60 + lane * 120, st.hitY, ["#00f5ff", "#ffe600", "#ff007f"][lane], 16);
+            }
+            updateBossUI(st);
+            if (st.hp <= 0) {
+              spawnBurst(W / 2, 110, "#ffe600", 50);
+              spawnBurst(W / 2, 110, "#ff007f", 45);
+              winStage();
+            }
+            return;
+          }
+        }
+      },
+      draw(st) {
+        // 上部DJブース描画
+        ctx.fillStyle = "rgba(255,0,127,0.18)";
+        ctx.fillRect(20, 18, W - 40, 82);
+        ctx.strokeStyle = "#ff007f"; ctx.lineWidth = 2;
+        ctx.strokeRect(20, 18, W - 40, 82);
+        ctx.font = "44px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("🎧🤖🎛️", W / 2, 66);
+        ctx.fillStyle = "#ffe600"; ctx.font = "bold 14px sans-serif";
+        ctx.fillText(`${st.combo} COMBO!!`, W / 2, 92);
+
+        const cols = ["#00f5ff", "#ffe600", "#ff007f"];
+        for (let i = 0; i < 3; i++) {
+          const cx = 60 + i * 120;
+          ctx.strokeStyle = "rgba(255,255,255,0.14)";
+          ctx.beginPath(); ctx.moveTo(i * 120, 110); ctx.lineTo(i * 120, H); ctx.stroke();
+          ctx.strokeStyle = cols[i]; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(cx, st.hitY, 34, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        st.notes.forEach(n => {
+          const cx = 60 + n.lane * 120;
+          ctx.fillStyle = n.gold ? "#ffe600" : cols[n.lane];
+          ctx.beginPath(); ctx.arc(cx, n.y, n.gold ? 31 : 25, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#111"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(n.gold ? "★2x" : "♪", cx, n.y + 6);
+        });
+      }
+    };
+
+    function updateBossUI(st) {
+      const pct = Math.max(0, Math.round((st.hp / BOSS_BATTLE.maxHp) * 100));
+      document.getElementById("bossHpText").textContent = `HP ${pct}%`;
+      document.getElementById("bossBarFill").style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // 6. ゲーム進行ステート制御（8ラウンド＋BPMアップ＋DJボス戦）
+    // =========================================================================
+    const TOTAL_ROUNDS = 8;
+    const state = {
+      phase: "idle",
+      lives: 4,
+      round: 0,
+      speed: 1.0,
+      deck: [],
+      currentMg: null,
+      mgState: {},
+      timeLeft: 0,
+      timeMax: 1
+    };
+
+    function updateHud() {
+      document.getElementById("heartsBox").textContent =
+        "❤️".repeat(Math.max(0, state.lives)) + "🖤".repeat(Math.max(0, 4 - state.lives));
+      document.getElementById("roundBadge").textContent =
+        state.phase === "boss" ? "DJ BOSS LIVE" : `BEAT // ROUND ${Math.min(state.round, TOTAL_ROUNDS)}/${TOTAL_ROUNDS}`;
+    }
+
+    function showBanner(main, sub) {
+      const b = document.getElementById("commandBanner");
+      document.getElementById("cmdMain").textContent = main;
+      document.getElementById("cmdSub").textContent = sub;
+      b.classList.remove("mini");
+      b.classList.add("show");
+      setTimeout(() => {
+        if (state.phase === "micro" || state.phase === "boss") b.classList.add("mini");
+      }, 700);
+    }
+
+    function hideBanner() {
+      document.getElementById("commandBanner").classList.remove("show", "mini");
+    }
+
+    function showJudge(txt, col) {
+      const p = document.getElementById("judgePopup");
+      const t = document.getElementById("judgeText");
+      t.textContent = txt;
+      t.style.color = col;
+      p.classList.add("show");
+      setTimeout(() => p.classList.remove("show"), 650);
+    }
+
+    function startNewRun() {
+      ensureAudio();
+      DRUM.clap();
+      state.lives = 4;
+      state.round = 0;
+      state.speed = 1.0;
+      state.deck = shuffle(MICROGAMES.map((_, i) => i));
+      document.getElementById("startScreen").classList.remove("active");
+      document.getElementById("gameOverScreen").classList.remove("active");
+      document.getElementById("clearScreen").classList.remove("active");
+      document.getElementById("bossHud").classList.remove("active");
+      nextRound();
+    }
+
+    function nextRound() {
+      hideBanner();
+      document.getElementById("timerWrap").style.opacity = "0";
+
+      if (state.lives <= 0) {
+        state.phase = "over";
+        document.getElementById("gameOverScreen").classList.add("active");
+        return;
+      }
+
+      state.round++;
+      updateHud();
+
+      if (state.round > TOTAL_ROUNDS) {
+        state.phase = "inter";
+        DRUM.bossWarn();
+        const inter = document.getElementById("interScreen");
+        document.getElementById("interTag").textContent = "WARNING!! FINAL LIVE BATTLE";
+        document.getElementById("interTitle").textContent = "VS DJ OVERDRIVE";
+        document.getElementById("interSub").textContent = "ビートに乗って降ってくる3レーンのノーツを叩き、DJボスを圧倒せよ！";
+        inter.classList.add("active");
+        setTimeout(() => {
+          inter.classList.remove("active");
+          state.phase = "boss";
+          state.mgState = {};
+          updateHud();
+          document.getElementById("bossHud").classList.add("active");
+          BOSS_BATTLE.init(state.mgState);
+          showBanner("ビートを刻め！", "★2xノーツは大ダメージ！");
+        }, 1750);
+        return;
+      }
+
+      const speedUpNow = state.round === 5;
+      if (speedUpNow) { state.speed = 1.24; DRUM.speedUp(); } else { DRUM.kick(); }
+
+      state.phase = "inter";
+      const inter = document.getElementById("interScreen");
+      document.getElementById("interTag").textContent = speedUpNow ? "⚡ BPM OVERDRIVE ⚡" : `STAGE 5 // ROUND ${state.round}`;
+      document.getElementById("interTitle").textContent = speedUpNow ? "TEMPO UP!!" : "FEEL THE BEAT!";
+      document.getElementById("interSub").textContent = `残りライフ: ${"❤️".repeat(state.lives)}`;
+      inter.classList.add("active");
+
+      setTimeout(() => {
+        inter.classList.remove("active");
+        if (state.deck.length === 0) state.deck = shuffle(MICROGAMES.map((_, i) => i));
+        const mg = MICROGAMES[state.deck.pop()];
+        state.currentMg = mg;
+        state.mgState = {};
+        state.timeMax = mg.dur / state.speed;
+        state.timeLeft = state.timeMax;
+        state.phase = "micro";
+        mg.init(state.mgState);
+        showBanner(mg.cmd, mg.sub);
+        document.getElementById("timerWrap").style.opacity = "1";
+      }, speedUpNow ? 1100 : 700);
+    }
+
+    function finishMicrogame(win) {
+      if (state.phase !== "micro") return;
+      state.phase = "inter";
+      hideBanner();
+      document.getElementById("timerWrap").style.opacity = "0";
+
+      if (win) {
+        DRUM.win();
+        showJudge("PERFECT!! ✨", "#00ff88");
+      } else {
+        state.lives--;
+        updateHud();
+        DRUM.miss();
+        shake = 9;
+        const shell = document.getElementById("stageShell");
+        shell.classList.remove("flash-damage");
+        void shell.offsetWidth;
+        shell.classList.add("flash-damage");
+        showJudge("BAD... 💥", "#ff2a55");
+      }
+      setTimeout(nextRound, 820);
+    }
+
+    function damagePlayerInBoss() {
+      state.lives--;
+      updateHud();
+      DRUM.miss();
+      shake = 10;
+      const shell = document.getElementById("stageShell");
+      shell.classList.remove("flash-damage");
+      void shell.offsetWidth;
+      shell.classList.add("flash-damage");
+      if (state.lives <= 0) {
+        state.phase = "over";
+        hideBanner();
+        document.getElementById("bossHud").classList.remove("active");
+        document.getElementById("gameOverScreen").classList.add("active");
+      }
+    }
+
+    function winStage() {
+      state.phase = "clear";
+      hideBanner();
+      document.getElementById("bossHud").classList.remove("active");
+      DRUM.fanfare();
+
+      clearedMask |= 1 << (STAGE_ID - 1);
+      try { localStorage.setItem(STORAGE_MASK_KEY, String(clearedMask)); } catch (e) {}
+
+      const returnUrl = `menu.html?clear=${STAGE_ID}&p=${clearedMask}`;
+      document.getElementById("clearMenuBtn").href = returnUrl;
+      document.getElementById("backMenuTop").href = returnUrl;
+      document.getElementById("cipherCharDisplay").textContent = stageCipherChar || "★(menuから起動で表示)";
+      setTimeout(() => document.getElementById("clearScreen").classList.add("active"), 650);
+    }
+
+    // =========================================================================
+    // 7. ポインター入力＆スペクトラム描画ループ
+    // =========================================================================
+    function syncPtr(e) {
+      const r = canvas.getBoundingClientRect();
+      const nx = ((e.clientX - r.left) / r.width) * W;
+      const ny = ((e.clientY - r.top) / r.height) * H;
+      ptr.dx = nx - ptr.lastX;
+      ptr.x = ptr.lastX = nx;
+      ptr.y = ny;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      ptr.down = true;
+      const r = canvas.getBoundingClientRect();
+      ptr.lastX = ((e.clientX - r.left) / r.width) * W;
+      syncPtr(e);
+      ptr.startX = ptr.x;
+      ptr.startY = ptr.y;
+
+      if (state.phase === "micro" && state.currentMg && state.currentMg.onDown) {
+        state.currentMg.onDown(state.mgState);
+      } else if (state.phase === "boss") {
+        BOSS_BATTLE.onDown(state.mgState);
+      }
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (ptr.down) syncPtr(e);
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (ptr.down) {
+        syncPtr(e);
+        if (state.phase === "micro" && state.currentMg && state.currentMg.onUp) {
+          state.currentMg.onUp(state.mgState);
+        }
+      }
+      ptr.down = false;
+      ptr.dx = 0;
+    });
+
+    document.getElementById("startBtn").addEventListener("click", startNewRun);
+    document.getElementById("retryBtn").addEventListener("click", startNewRun);
+
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      eqPulse = Math.max(0, eqPulse - dt * 2.6);
+
+      ctx.save();
+      if (shake > 0.2) {
+        ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        shake *= 0.84;
+      }
+
+      // クラブフロア＆リアルタイムスペクトラム波形背景
+      ctx.fillStyle = "#080212";
+      ctx.fillRect(0, 0, W, H);
+
+      for (let i = 0; i < 18; i++) {
+        const barH = 22 + Math.abs(Math.sin(now * 0.006 + i * 0.6)) * (45 + eqPulse * 95);
+        ctx.fillStyle = i % 2 === 0 ? "rgba(255, 0, 127, 0.16)" : "rgba(0, 245, 255, 0.14)";
+        ctx.fillRect(i * 20 + 2, H - barH, 16, barH);
+      }
+
+      if (state.phase === "micro" && state.currentMg) {
+        state.timeLeft -= dt;
+        document.getElementById("timerFill").style.transform = `scaleX(${Math.max(0, state.timeLeft / state.timeMax)})`;
+        state.currentMg.update(state.mgState, dt, state.speed);
+        ptr.dx *= 0.2;
+        if (state.phase === "micro") state.currentMg.draw(state.mgState);
+        if (state.phase === "micro" && state.timeLeft <= 0) {
+          finishMicrogame(Boolean(state.currentMg.survive));
+        }
+      } else if (state.phase === "boss") {
+        BOSS_BATTLE.update(state.mgState, dt);
+        if (state.phase === "boss") BOSS_BATTLE.draw(state.mgState);
+      }
+
+      // 波紋リング＆パーティクル描画
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const rg = rings[i];
+        rg.r += dt * 220;
+        rg.life -= dt * 2.8;
+        if (rg.life <= 0) { rings.splice(i, 1); continue; }
+        ctx.strokeStyle = rg.color;
+        ctx.globalAlpha = rg.life;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2.3;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

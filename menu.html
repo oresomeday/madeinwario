@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>HYPER MICRO 6 - MENU</title>
+  <style>
+    :root {
+      --bg-dark: #060614;
+      --panel-bg: rgba(16, 18, 42, 0.82);
+      --cyan: #00f5ff;
+      --pink: #ff007f;
+      --yellow: #ffe600;
+      --lime: #00ff88;
+      --purple: #b537f2;
+      --blue: #2979ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+      color: #fff;
+      touch-action: manipulation;
+    }
+
+    /* 背景エフェクト用キャンバス */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    /* スマホ＆PC共通ラッパー */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100dvh;
+      max-width: 460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(env(safe-area-inset-top, 8px) + 8px) 14px calc(env(safe-area-inset-bottom, 8px) + 10px);
+      background: linear-gradient(180deg, rgba(10, 12, 32, 0.65) 0%, rgba(6, 6, 20, 0.88) 100%);
+      backdrop-filter: blur(6px);
+    }
+
+    @media (min-width: 520px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .app-shell {
+        height: min(94dvh, 860px);
+        border-radius: 32px;
+        border: 2px solid rgba(0, 245, 255, 0.45);
+        box-shadow: 0 0 45px rgba(0, 245, 255, 0.25), inset 0 0 25px rgba(255, 0, 127, 0.18);
+      }
+    }
+
+    /* ヘッダー */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge-clear {
+      background: rgba(0, 245, 255, 0.14);
+      border: 1px solid var(--cyan);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 245, 255, 0.35);
+    }
+
+    .btn-icon {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.2s;
+    }
+    .btn-icon:active { transform: scale(0.92); }
+
+    /* タイトルロゴ */
+    .hero-title {
+      text-align: center;
+      margin: 4px 0 2px;
+    }
+    .hero-sub {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: var(--yellow);
+      text-shadow: 0 0 8px rgba(255, 230, 0, 0.7);
+    }
+    .hero-main {
+      font-size: clamp(26px, 7.2vw, 34px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.03em;
+      background: linear-gradient(90deg, #00f5ff, #ffffff, #ff007f, #ffe600);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 12px rgba(0, 245, 255, 0.55));
+      animation: shineText 4s linear infinite;
+    }
+
+    @keyframes shineText {
+      to { background-position: 220% center; }
+    }
+
+    /* 暗号スロットパネル */
+    .cipher-box {
+      background: var(--panel-bg);
+      border: 1.5px solid rgba(255, 230, 0, 0.45);
+      border-radius: 18px;
+      padding: 10px 12px;
+      box-shadow: 0 0 20px rgba(255, 230, 0, 0.14);
+    }
+    .cipher-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffd95a;
+    }
+    .cipher-slots {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+    .slot {
+      position: relative;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(5, 8, 22, 0.9);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.28);
+      overflow: hidden;
+    }
+    .slot-num {
+      position: absolute;
+      top: 2px;
+      left: 5px;
+      font-size: 9px;
+      font-weight: 700;
+      opacity: 0.55;
+    }
+    .slot.unlocked {
+      border-color: var(--yellow);
+      color: #fff;
+      background: linear-gradient(145deg, rgba(255, 230, 0, 0.25), rgba(255, 0, 127, 0.25));
+      box-shadow: 0 0 12px rgba(255, 230, 0, 0.45);
+      text-shadow: 0 0 8px var(--yellow);
+      animation: popIn 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.6); }
+      100% { transform: scale(1); }
+    }
+
+    .btn-cipher-open {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #ff007f, #ff8c00, #ffe600);
+      background-size: 200% auto;
+      color: #090918;
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(255, 0, 127, 0.5);
+      animation: shineText 3s linear infinite;
+      transition: transform 0.12s;
+    }
+    .btn-cipher-open:active { transform: scale(0.96); }
+
+    /* ステージ選択グリッド (2列×3行) */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      flex: 1;
+      margin: 10px 0;
+      align-content: stretch;
+    }
+
+    .stage-card {
+      position: relative;
+      border-radius: 18px;
+      padding: 10px 11px;
+      background: rgba(18, 22, 52, 0.85);
+      border: 2px solid var(--theme);
+      box-shadow: 0 0 16px color-mix(in srgb, var(--theme) 32%, transparent),
+                  inset 0 0 18px color-mix(in srgb, var(--theme) 16%, transparent);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.2s;
+    }
+    .stage-card::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(from 0deg, transparent 0deg, var(--theme) 60deg, transparent 120deg);
+      opacity: 0.14;
+      animation: spinGlow 6s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes spinGlow {
+      to { transform: rotate(360deg); }
+    }
+
+    .stage-card:active {
+      transform: scale(0.94);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1;
+    }
+    .stage-num {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--theme);
+      color: #050510;
+      letter-spacing: 0.05em;
+    }
+    .clear-star {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--yellow);
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--yellow);
+      padding: 2px 7px;
+      border-radius: 999px;
+      display: none;
+    }
+    .stage-card.cleared .clear-star {
+      display: inline-block;
+    }
+
+    .card-icon {
+      font-size: clamp(26px, 6.5vw, 34px);
+      text-align: center;
+      margin: 2px 0;
+      filter: drop-shadow(0 0 10px var(--theme));
+      z-index: 1;
+    }
+
+    .card-info {
+      z-index: 1;
+    }
+    .stage-title {
+      font-size: clamp(13px, 3.6vw, 15px);
+      font-weight: 900;
+      line-height: 1.2;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+    }
+    .stage-desc {
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.78);
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    /* フッター */
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+    .btn-reset {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.42);
+      font-size: 11px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* モーダル共通 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 4, 15, 0.86);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: linear-gradient(165deg, #15193b, #090b1e);
+      border: 2px solid var(--cyan);
+      border-radius: 24px;
+      padding: 22px 18px;
+      box-shadow: 0 0 40px rgba(0, 245, 255, 0.35);
+      text-align: center;
+      animation: popIn 0.25s ease-out;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+    .modal-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.75);
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .cipher-input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 2px solid rgba(0, 245, 255, 0.5);
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font-size: 18px; /* 16px以上でiOS自動ズーム防止 */
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.12em;
+      outline: none;
+      user-select: text;
+      margin-bottom: 10px;
+    }
+    .cipher-input:focus {
+      border-color: var(--yellow);
+      box-shadow: 0 0 16px rgba(255, 230, 0, 0.45);
+    }
+
+    .error-msg {
+      min-height: 18px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ff4466;
+      margin-bottom: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .btn-cancel {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-submit {
+      flex: 1.5;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(90deg, var(--cyan), var(--lime));
+      color: #041014;
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(0, 245, 255, 0.45);
+    }
+
+    /* 完全クリア特大演出モーダル */
+    .victory-card {
+      border-color: var(--yellow);
+      box-shadow: 0 0 55px rgba(255, 230, 0, 0.65);
+      background: radial-gradient(circle at top, #2b1d00 0%, #0d091c 70%);
+    }
+    .victory-crown {
+      font-size: 56px;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 0 18px var(--yellow));
+      animation: bounceCrown 1s ease-in-out infinite alternate;
+    }
+    @keyframes bounceCrown {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-8px) scale(1.08); }
+    }
+    .victory-title {
+      font-size: 25px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #ffe600, #ffffff, #ff007f, #00f5ff);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shineText 2.5s linear infinite;
+      margin-bottom: 8px;
+    }
+    .btn-youtube {
+      display: block;
+      width: 100%;
+      padding: 15px;
+      margin-top: 14px;
+      border-radius: 16px;
+      text-decoration: none;
+      background: linear-gradient(90deg, #ff0033, #ff5500);
+      color: #fff;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 25px rgba(255, 0, 51, 0.75);
+      animation: pulseBtn 1.2s infinite alternate;
+    }
+    @keyframes pulseBtn {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    /* ステージ突入カットイン */
+    .warp-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle, #ffffff 0%, var(--cyan) 40%, #000 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .warp-overlay.go {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .warp-text {
+      font-size: 38px;
+      font-weight: 900;
+      font-style: italic;
+      color: #050510;
+      text-shadow: 0 0 20px #fff;
+      letter-spacing: 0.08em;
+    }
+
+    .shake {
+      animation: shakeAnim 0.36s ease;
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="bgCanvas"></canvas>
+
+  <main class="app-shell">
+    <!-- トップバー -->
+    <header class="top-bar">
+      <div class="badge-clear" id="clearCountBadge">CLEAR: 0 / 6</div>
+      <button class="btn-icon" id="soundToggleBtn" type="button">🔊 SOUND ON</button>
+    </header>
+
+    <!-- タイトル -->
+    <section class="hero-title">
+      <div class="hero-sub">SUPER MICRO ARCADE</div>
+      <h1 class="hero-main">HYPER WARIO-6</h1>
+    </section>
+
+    <!-- 暗号コレクション＆入力 -->
+    <section class="cipher-box">
+      <div class="cipher-header">
+        <span>🔑 SECRET CIPHER（各ステージクリアで解放）</span>
+        <span id="cipherHintStatus">0/6 発見</span>
+      </div>
+      <div class="cipher-slots" id="cipherSlots"></div>
+      <button class="btn-cipher-open" id="openCipherBtn" type="button">
+        ⚡ 暗号を入力して完全クリアへ！
+      </button>
+    </section>
+
+    <!-- 6ステージ選択グリッド -->
+    <section class="stage-grid" id="stageGrid"></section>
+
+    <!-- フッター -->
+    <footer class="footer-bar">
+      <span>どこからでも挑戦OK！全20種＋BOSS</span>
+      <button class="btn-reset" id="resetBtn" type="button">進行リセット</button>
+    </footer>
+  </main>
+
+  <!-- 暗号入力モーダル -->
+  <div class="modal-overlay" id="cipherModal">
+    <div class="modal-card" id="cipherModalCard">
+      <div class="modal-title">🔐 暗号ロック解除</div>
+      <p class="modal-sub">
+        ステージクリアで集めた暗号、または知っている秘密の言葉を入力してください！
+      </p>
+      <input
+        type="text"
+        id="cipherInput"
+        class="cipher-input"
+        placeholder="ここに暗号を入力"
+        autocomplete="off"
+      />
+      <div class="error-msg" id="cipherError"></div>
+      <div class="modal-actions">
+        <button class="btn-cancel" id="closeCipherBtn" type="button">とじる</button>
+        <button class="btn-submit" id="submitCipherBtn" type="button">決定！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 完全クリア＆YouTubeリンクモーダル -->
+  <div class="modal-overlay" id="victoryModal">
+    <div class="modal-card victory-card">
+      <div class="victory-crown">👑</div>
+      <div class="victory-title">COMPLETE CLEAR!!</div>
+      <p class="modal-sub">
+        暗号ロック完全解除おめでとうございます！<br />
+        特別なシークレット映像への扉が開かれました！
+      </p>
+      <a id="youtubeLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-youtube">
+        ▶ 特別YouTubeリンクへ飛ぶ！
+      </a>
+      <button class="btn-cancel" id="closeVictoryBtn" type="button" style="margin-top: 12px; width: 100%;">
+        メニューに戻る
+      </button>
+    </div>
+  </div>
+
+  <!-- ステージ移動演出 -->
+  <div class="warp-overlay" id="warpOverlay">
+    <div class="warp-text" id="warpText">STAGE START!!</div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ▼▼ 編集エリア：ここだけ書き換えれば全6ステージに自動反映されます！ ▼▼
+    // =========================================================================
+    const SECRET_CODE = "しずおかけつ"; // 正解の暗号（6文字なら1文字ずつ、何文字でも6分割されます）
+    const YOUTUBE_URL = "https://youtu.be/MxT3bbp4J8s?si=bweXdy_EtJzHOlMX "; // 完全クリア時に飛ぶURL
+    // =========================================================================
+
+    // ステージ定義（game1.html 〜 game6.html）
+    const STAGES = [
+      { id: 1, file: "game1.html", icon: "🧊", title: "3D DIMENSION", desc: "超立体3Dミニゲーム", theme: "#00f5ff" },
+      { id: 2, file: "game2.html", icon: "⚡", title: "POKÉ DEX 151", desc: "赤緑ポケモンAPIゲーム", theme: "#00ff88" },
+      { id: 3, file: "game3.html", icon: "👾", title: "RETRO PIXEL", desc: "名作レトロアーケード", theme: "#ffe600" },
+      { id: 4, file: "game4.html", icon: "🧠", title: "BRAIN SPARK", desc: "超ひらめき頭脳バトル", theme: "#b537f2" },
+      { id: 5, file: "game5.html", icon: "🎵", title: "NEON RHYTHM", desc: "ノリノリ音ゲーセッション", theme: "#ff007f" },
+      { id: 6, file: "game6.html", icon: "🤖", title: "BUSTER HERO", desc: "ロックマン風アクション", theme: "#2979ff" }
+    ];
+
+    // --- 難読化ユーティリティ（URLやストレージで直接文字が見えないように変換） ---
+    const SALT = 0x5A;
+    function obfuscate(str) {
+      const bytes = new TextEncoder().encode(str);
+      return Array.from(bytes)
+        .map((b, i) => ((b ^ (SALT + ((i * 13) & 0xff))) & 0xff).toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    // 暗号を6ステージ分にキレイに自動分割する関数
+    function splitSecretToSix(secret) {
+      const chars = Array.from(secret.trim());
+      const chunks = [];
+      const total = chars.length;
+      for (let i = 0; i < 6; i++) {
+        const start = Math.floor((i * total) / 6);
+        const end = Math.floor(((i + 1) * total) / 6);
+        chunks.push(chars.slice(start, end).join(""));
+      }
+      return chunks;
+    }
+
+    const cipherChunks = splitSecretToSix(SECRET_CODE);
+    const encodedChunks = cipherChunks.map(obfuscate);
+
+    // --- 進行データの同期（localStorage ＋ URLパラメータ両対応） ---
+    const STORAGE_MASK_KEY = "hyper_wario6_mask";
+    const STORAGE_CHUNKS_KEY = "hyper_wario6_chunks";
+
+    function loadClearedMask() {
+      let mask = 0;
+      try {
+        mask = parseInt(localStorage.getItem(STORAGE_MASK_KEY) || "0", 10) || 0;
+        localStorage.setItem(STORAGE_CHUNKS_KEY, JSON.stringify(encodedChunks));
+      } catch (e) {}
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("p")) {
+        const urlMask = parseInt(params.get("p") || "0", 10) || 0;
+        mask = mask | urlMask;
+      }
+      if (params.has("clear")) {
+        const stg = parseInt(params.get("clear") || "0", 10);
+        if (stg >= 1 && stg <= 6) mask = mask | (1 << (stg - 1));
+      }
+      saveClearedMask(mask);
+      return mask;
+    }
+
+    function saveClearedMask(mask) {
+      try {
+        localStorage.setItem(STORAGE_MASK_KEY, String(mask));
+      } catch (e) {}
+    }
+
+    let clearedMask = loadClearedMask();
+
+    // --- Web Audio API サウンドシンセ（外部音声ファイル不要でド派手なSE） ---
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, type = "square", duration = 0.1, slideTo = null, gainVal = 0.12) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function seTap() { playTone(520, "triangle", 0.08, 880, 0.13); }
+    function seWarp() {
+      playTone(330, "sawtooth", 0.32, 1320, 0.16);
+      setTimeout(() => playTone(660, "square", 0.25, 1760, 0.14), 80);
+    }
+    function seError() {
+      playTone(180, "sawtooth", 0.18, 95, 0.18);
+      setTimeout(() => playTone(140, "sawtooth", 0.22, 80, 0.18), 120);
+    }
+    function seFanfare() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
+      const times = [0, 110, 220, 340, 500, 630, 800];
+      notes.forEach((n, idx) => {
+        setTimeout(() => playTone(n, "square", idx === notes.length - 1 ? 0.55 : 0.14, null, 0.16), times[idx]);
+      });
+    }
+
+    // --- UI描画 ---
+    function renderUI() {
+      const slotsEl = document.getElementById("cipherSlots");
+      const gridEl = document.getElementById("stageGrid");
+      slotsEl.innerHTML = "";
+      gridEl.innerHTML = "";
+
+      let clearedCount = 0;
+
+      STAGES.forEach((stg, idx) => {
+        const isCleared = Boolean(clearedMask & (1 << idx));
+        if (isCleared) clearedCount++;
+
+        // 暗号スロット生成
+        const slot = document.createElement("div");
+        slot.className = "slot" + (isCleared ? " unlocked" : "");
+        const displayChar = isCleared ? (cipherChunks[idx] || "★") : "？";
+        slot.innerHTML = `<span class="slot-num">${stg.id}</span><span>${displayChar}</span>`;
+        slotsEl.appendChild(slot);
+
+        // ステージカード生成
+        const card = document.createElement("div");
+        card.className = "stage-card" + (isCleared ? " cleared" : "");
+        card.style.setProperty("--theme", stg.theme);
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="stage-num">STAGE ${stg.id}</span>
+            <span class="clear-star">★ CLEAR</span>
+          </div>
+          <div class="card-icon">${stg.icon}</div>
+          <div class="card-info">
+            <div class="stage-title">${stg.title}</div>
+            <div class="stage-desc">${stg.desc}</div>
+          </div>
+        `;
+        card.addEventListener("click", (e) => launchStage(stg, idx, e));
+        gridEl.appendChild(card);
+      });
+
+      document.getElementById("clearCountBadge").textContent = `CLEAR: ${clearedCount} / 6`;
+      document.getElementById("cipherHintStatus").textContent = `${clearedCount}/6 発見`;
+      document.getElementById("youtubeLinkBtn").href = YOUTUBE_URL;
+    }
+
+    // ステージ起動（暗号データ＆クリアマスクをURLでも受け渡し）
+    function launchStage(stg, idx, evt) {
+      seWarp();
+      spawnBurst(evt.clientX || window.innerWidth / 2, evt.clientY || window.innerHeight / 2, stg.theme, 32);
+      const overlay = document.getElementById("warpOverlay");
+      document.getElementById("warpText").textContent = `STAGE ${stg.id} GO!!`;
+      overlay.style.background = `radial-gradient(circle, #ffffff 0%, ${stg.theme} 45%, #000000 100%)`;
+      overlay.classList.add("go");
+
+      const targetUrl = `${stg.file}?s=${stg.id}&p=${clearedMask}&k=${encodedChunks[idx]}`;
+      setTimeout(() => {
+        window.location.href = targetUrl;
+      }, 380);
+    }
+
+    // --- 暗号入力＆完全クリア判定 ---
+    const cipherModal = document.getElementById("cipherModal");
+    const cipherModalCard = document.getElementById("cipherModalCard");
+    const cipherInput = document.getElementById("cipherInput");
+    const cipherError = document.getElementById("cipherError");
+    const victoryModal = document.getElementById("victoryModal");
+
+    document.getElementById("openCipherBtn").addEventListener("click", () => {
+      seTap();
+      cipherError.textContent = "";
+      cipherInput.value = "";
+      cipherModal.classList.add("active");
+      setTimeout(() => cipherInput.focus(), 120);
+    });
+
+    document.getElementById("closeCipherBtn").addEventListener("click", () => {
+      seTap();
+      cipherModal.classList.remove("active");
+    });
+
+    function checkCipher() {
+      const val = cipherInput.value.trim();
+      const ans = SECRET_CODE.trim();
+      if (!val) {
+        seError();
+        cipherError.textContent = "暗号を入力してください！";
+        return;
+      }
+      // ひらがな・カタカナ・英大文字小文字の揺れを吸収せず厳密一致＋前後空白除去
+      if (val === ans) {
+        cipherModal.classList.remove("active");
+        triggerCompleteVictory();
+      } else {
+        seError();
+        cipherError.textContent = "❌ 暗号が違います！もう一度確認しよう！";
+        cipherModalCard.classList.remove("shake");
+        void cipherModalCard.offsetWidth;
+        cipherModalCard.classList.add("shake");
+      }
+    }
+
+    document.getElementById("submitCipherBtn").addEventListener("click", checkCipher);
+    cipherInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkCipher();
+    });
+
+    function triggerCompleteVictory() {
+      seFanfare();
+      victoryModal.classList.add("active");
+      // 豪華な紙吹雪・花火連発
+      for (let i = 0; i < 6; i++) {
+        setTimeout(() => {
+          spawnBurst(
+            window.innerWidth * (0.2 + Math.random() * 0.6),
+            window.innerHeight * (0.2 + Math.random() * 0.5),
+            ["#ffe600", "#00f5ff", "#ff007f", "#00ff88"][i % 4],
+            45
+          );
+        }, i * 240);
+      }
+    }
+
+    document.getElementById("closeVictoryBtn").addEventListener("click", () => {
+      seTap();
+      victoryModal.classList.remove("active");
+    });
+
+    // サウンド切替＆リセット
+    document.getElementById("soundToggleBtn").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? "🔊 SOUND ON" : "🔇 SOUND OFF";
+      if (soundEnabled) seTap();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("クリア状況と集めた暗号をリセットしますか？")) {
+        clearedMask = 0;
+        saveClearedMask(0);
+        window.history.replaceState({}, "", window.location.pathname);
+        renderUI();
+      }
+    });
+
+    // --- 背景3Dサイバーグリッド＆パーティクル演出 ---
+    const canvas = document.getElementById("bgCanvas");
+    const ctx = canvas.getContext("2d");
+    let cw = 0, ch = 0;
+    const particles = [];
+    const stars = Array.from({ length: 55 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.65,
+      r: Math.random() * 2 + 0.6,
+      s: Math.random() * 0.015 + 0.004,
+      c: ["#00f5ff", "#ff007f", "#ffe600", "#ffffff"][Math.floor(Math.random() * 4)]
+    }));
+
+    function resizeCanvas() {
+      cw = canvas.width = window.innerWidth;
+      ch = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function spawnBurst(x, y, color = "#00f5ff", count = 20) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+        const speed = Math.random() * 5.5 + 1.8;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          decay: Math.random() * 0.022 + 0.016,
+          size: Math.random() * 4 + 2,
+          color
+        });
+      }
+    }
+
+    window.addEventListener("pointerdown", (e) => {
+      spawnBurst(e.clientX, e.clientY, "#00f5ff", 10);
+    });
+
+    let gridOffset = 0;
+    function animateBg() {
+      ctx.fillStyle = "#060614";
+      ctx.fillRect(0, 0, cw, ch);
+
+      // 背景ネオングラデーション発光
+      const horizon = ch * 0.58;
+      const grad = ctx.createRadialGradient(cw / 2, horizon, 10, cw / 2, horizon, cw * 0.85);
+      grad.addColorStop(0, "rgba(255, 0, 127, 0.28)");
+      grad.addColorStop(0.5, "rgba(0, 245, 255, 0.10)");
+      grad.addColorStop(1, "rgba(6, 6, 20, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // 瞬くネオンスター
+      stars.forEach((st) => {
+        st.x = (st.x + st.s * 0.08) % 1;
+        ctx.fillStyle = st.c;
+        ctx.beginPath();
+        ctx.arc(st.x * cw, st.y * ch, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 3Dパースペクティブ移動グリッド
+      ctx.save();
+      ctx.strokeStyle = "rgba(0, 245, 255, 0.26)";
+      ctx.lineWidth = 1.2;
+      const vanishX = cw / 2;
+      for (let i = -10; i <= 10; i++) {
+        ctx.beginPath();
+        ctx.moveTo(vanishX + i * 24, horizon);
+        ctx.lineTo(vanishX + i * 160, ch);
+        ctx.stroke();
+      }
+      gridOffset = (gridOffset + 0.018) % 1;
+      for (let j = 0; j < 9; j++) {
+        const t = (j + gridOffset) / 9;
+        const y = horizon + Math.pow(t, 2.1) * (ch - horizon);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(cw, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // パーティクル描画
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      requestAnimationFrame(animateBg);
+    }
+
+    renderUI();
+    animateBg();
+  </script>
+</body>
+</html>

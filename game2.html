@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>STAGE 2: POKÉ DEX 151 - HYPER WARIO-6</title>
+  <style>
+    :root {
+      --bg: #050b14;
+      --lime: #00ff88;
+      --cyan: #00f5ff;
+      --yellow: #ffe600;
+      --pink: #ff007f;
+      --red: #ff2a55;
+      --purple: #b537f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #02050a;
+      font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', system-ui, sans-serif;
+      color: #fff;
+      touch-action: none;
+    }
+
+    .stage-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 460px;
+      margin: 0 auto;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 30%, #10332b 0%, #071324 55%, #040711 100%);
+    }
+
+    @media (min-width: 520px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .stage-shell {
+        height: min(94dvh, 860px);
+        border-radius: 32px;
+        border: 2px solid rgba(0, 255, 136, 0.6);
+        box-shadow: 0 0 50px rgba(0, 255, 136, 0.28);
+      }
+    }
+
+    .cyber-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 255, 136, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 136, 0.09) 1px, transparent 1px);
+      background-size: 28px 28px;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* エフェクト＆スワイプ軌跡キャンバス */
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 22;
+      pointer-events: none;
+    }
+
+    /* 上部HUD */
+    .hud-top {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 6px) + 8px);
+      left: 12px;
+      right: 12px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(6, 20, 24, 0.85);
+      border: 1.5px solid rgba(0, 255, 136, 0.65);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--lime);
+      box-shadow: 0 0 12px rgba(0, 255, 136, 0.3);
+      text-decoration: none;
+    }
+    .btn-back { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+    .btn-back:active { transform: scale(0.92); }
+
+    .hearts-box {
+      display: flex;
+      gap: 3px;
+      font-size: 18px;
+      filter: drop-shadow(0 0 8px rgba(255, 0, 127, 0.7));
+    }
+
+    /* ボスHP */
+    .boss-hud {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 6px) + 45px);
+      left: 14px;
+      right: 14px;
+      z-index: 24;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .boss-hud.active { display: flex; }
+    .boss-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #f0b3ff;
+      text-shadow: 0 0 8px var(--purple);
+    }
+    .boss-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: rgba(0, 0, 0, 0.75);
+      border: 1.5px solid var(--purple);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .boss-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #00ff88, #ffe600, #ff0055);
+      transition: width 0.15s ease-out;
+    }
+
+    /* メインゲームアリーナ */
+    .play-arena {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 6px) + 80px);
+      bottom: calc(env(safe-area-inset-bottom, 8px) + 34px);
+      left: 10px;
+      right: 10px;
+      z-index: 10;
+      overflow: hidden;
+      border-radius: 22px;
+      border: 1.5px solid rgba(0, 255, 136, 0.25);
+      background: rgba(6, 14, 26, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    /* カットイン指令 */
+    .command-banner {
+      position: absolute;
+      top: 19%;
+      left: 8px;
+      right: 8px;
+      z-index: 26;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.4);
+      transition: opacity 0.14s ease, transform 0.2s cubic-bezier(0.18, 1.4, 0.4, 1);
+    }
+    .command-banner.show { opacity: 1; transform: scale(1); }
+    .command-banner.mini {
+      top: calc(env(safe-area-inset-top, 6px) + 40px);
+      opacity: 0.95;
+      transform: scale(0.55);
+    }
+    .cmd-main {
+      display: inline-block;
+      padding: 6px 20px;
+      border-radius: 18px;
+      background: rgba(5, 14, 22, 0.92);
+      border: 2.5px solid var(--yellow);
+      font-size: clamp(27px, 7.8vw, 38px);
+      font-weight: 900;
+      font-style: italic;
+      color: #fff;
+      text-shadow: 0 0 16px var(--lime), 0 4px 0 #000;
+      box-shadow: 0 0 28px rgba(0, 255, 136, 0.5);
+    }
+    .cmd-sub {
+      margin-top: 5px;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--yellow);
+      text-shadow: 0 2px 6px #000, 0 0 8px #000;
+    }
+
+    /* 成否ポップ */
+    .judge-popup {
+      position: absolute;
+      inset: 0;
+      z-index: 28;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.14s, transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    .judge-popup.show { opacity: 1; transform: scale(1); }
+    .judge-text {
+      font-size: 48px;
+      font-weight: 900;
+      font-style: italic;
+      text-shadow: 0 0 25px currentColor, 0 5px 0 #000;
+    }
+
+    /* タイマーバー */
+    .timer-wrap {
+      position: absolute;
+      bottom: calc(env(safe-area-inset-bottom, 8px) + 10px);
+      left: 14px;
+      right: 14px;
+      z-index: 25;
+      pointer-events: none;
+    }
+    .timer-track {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(0, 255, 136, 0.65);
+      overflow: hidden;
+      box-shadow: 0 0 14px rgba(0, 255, 136, 0.35);
+    }
+    .timer-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--lime), var(--cyan), var(--yellow), var(--pink));
+      transform-origin: left center;
+    }
+
+    /* オーバーレイ画面 */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: rgba(4, 10, 18, 0.9);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      text-align: center;
+    }
+    .overlay-screen.active { display: flex; }
+
+    .tag-chip {
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(0, 255, 136, 0.16);
+      border: 1px solid var(--lime);
+      color: var(--lime);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      margin-bottom: 10px;
+    }
+
+    .big-title {
+      font-size: clamp(28px, 8vw, 38px);
+      font-weight: 900;
+      font-style: italic;
+      background: linear-gradient(90deg, #00ff88, #ffffff, #ffe600);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 16px rgba(0, 255, 136, 0.55));
+      margin-bottom: 10px;
+    }
+
+    .desc-box {
+      font-size: 13px;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.85);
+      margin-bottom: 18px;
+      max-width: 340px;
+    }
+
+    .load-bar-wrap {
+      width: 100%;
+      max-width: 260px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      overflow: hidden;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .load-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--lime), var(--cyan));
+      transition: width 0.15s;
+    }
+
+    .btn-primary {
+      width: 100%;
+      max-width: 290px;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(90deg, var(--lime), var(--cyan));
+      color: #031510;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(0, 255, 136, 0.55);
+      transition: transform 0.12s;
+    }
+    .btn-primary:active { transform: scale(0.95); }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+
+    .btn-secondary {
+      margin-top: 12px;
+      width: 100%;
+      max-width: 290px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .cipher-reward-card {
+      width: 100%;
+      max-width: 320px;
+      margin: 14px 0 20px;
+      padding: 16px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(0, 255, 136, 0.22), rgba(255, 230, 0, 0.22));
+      border: 2px solid var(--yellow);
+      box-shadow: 0 0 35px rgba(255, 230, 0, 0.5);
+    }
+    .cipher-reward-label { font-size: 12px; font-weight: 900; color: var(--yellow); margin-bottom: 6px; }
+    .cipher-reward-char { font-size: 46px; font-weight: 900; color: #fff; text-shadow: 0 0 20px var(--yellow); }
+
+    /* ====== ミニゲーム内共通UIパーツ ====== */
+    .poke-sprite {
+      width: 138px;
+      height: 138px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 14px rgba(0, 255, 136, 0.4));
+      pointer-events: none;
+    }
+    .poke-sprite.silhouette {
+      filter: brightness(0) drop-shadow(0 0 12px var(--cyan));
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      margin-top: 14px;
+    }
+    .choice-btn {
+      padding: 14px 10px;
+      border-radius: 14px;
+      border: 2px solid rgba(0, 245, 255, 0.55);
+      background: rgba(10, 26, 44, 0.9);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s;
+    }
+    .choice-btn:active { transform: scale(0.94); background: rgba(0, 245, 255, 0.3); }
+
+    .vs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+    }
+    .poke-card {
+      background: rgba(12, 28, 46, 0.88);
+      border: 2px solid rgba(0, 255, 136, 0.5);
+      border-radius: 18px;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(0, 255, 136, 0.18);
+      transition: transform 0.12s;
+    }
+    .poke-card:active { transform: scale(0.94); }
+    .poke-card img { width: 110px; height: 110px; object-fit: contain; pointer-events: none; }
+    .poke-card-name { margin-top: 6px; font-size: 15px; font-weight: 900; color: #fff; }
+    .poke-card-sub { font-size: 11px; font-weight: 800; color: var(--cyan); margin-top: 2px; }
+
+    /* CSSモンスターボール描画 */
+    .pokeball {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: 3px solid #111;
+      background: linear-gradient(180deg, #ff2244 0%, #ff2244 46%, #111 46%, #111 54%, #fff 54%, #fff 100%);
+      position: relative;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.6), 0 0 16px rgba(255, 34, 68, 0.55);
+    }
+    .pokeball.master {
+      background: linear-gradient(180deg, #9c27b0 0%, #7b1fa2 46%, #111 46%, #111 54%, #fff 54%, #fff 100%);
+      box-shadow: 0 6px 22px rgba(181, 55, 242, 0.85);
+    }
+    .pokeball::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid #111;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .type-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+      margin: 4px 3px;
+      border: 1.5px solid rgba(255,255,255,0.5);
+    }
+
+    .flash-damage { animation: dmgFlash 0.35s ease; }
+    @keyframes dmgFlash {
+      0%, 100% { box-shadow: inset 0 0 0 rgba(255, 0, 80, 0); }
+      40% { box-shadow: inset 0 0 95px rgba(255, 0, 80, 0.88); }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-shell" id="stageShell">
+    <div class="cyber-grid-bg"></div>
+    <canvas id="fxCanvas"></canvas>
+
+    <!-- 上部HUD -->
+    <header class="hud-top">
+      <a href="menu.html" class="hud-pill btn-back" id="backMenuTop">◀ MENU</a>
+      <div class="hud-pill" id="roundBadge">ROUND 1 / 8</div>
+      <div class="hearts-box" id="heartsBox">❤️❤️❤️❤️</div>
+    </header>
+
+    <!-- ボスHP -->
+    <div class="boss-hud" id="bossHud">
+      <div class="boss-label">
+        <span id="bossPhaseLabel">👾 WILD MEWTWO #150 [PHASE 1/3]</span>
+        <span id="bossHpText">HP 100%</span>
+      </div>
+      <div class="boss-bar-bg">
+        <div class="boss-bar-fill" id="bossBarFill"></div>
+      </div>
+    </div>
+
+    <!-- ミニゲーム描画アリーナ -->
+    <main class="play-arena" id="playArena"></main>
+
+    <!-- カットイン指令 -->
+    <div class="command-banner" id="commandBanner">
+      <div class="cmd-main" id="cmdMain">だーれだ？</div>
+      <div class="cmd-sub" id="cmdSub">シルエットを当てろ！</div>
+    </div>
+
+    <!-- 判定テキスト -->
+    <div class="judge-popup" id="judgePopup">
+      <div class="judge-text" id="judgeText">GOTCHA!!</div>
+    </div>
+
+    <!-- タイマー -->
+    <div class="timer-wrap" id="timerWrap" style="opacity:0;">
+      <div class="timer-track">
+        <div class="timer-fill" id="timerFill"></div>
+      </div>
+    </div>
+
+    <!-- スタート画面 -->
+    <section class="overlay-screen active" id="startScreen">
+      <div class="tag-chip">STAGE 02 // POKÉAPI GEN-1</div>
+      <h1 class="big-title">POKÉ DEX 151</h1>
+      <p class="desc-box" id="startDesc">
+        <strong>赤・緑（#1〜#151）のPokéAPI</strong>と連動！<br />
+        ボール投げ・いあいぎり・シルフスコープ・重さ対決など<strong>全20種</strong>を突破し、伝説の<strong>ミュウツー</strong>を捕獲せよ！
+      </p>
+      <div class="load-bar-wrap" id="loadBarWrap">
+        <div class="load-bar-fill" id="loadBarFill"></div>
+      </div>
+      <button class="btn-primary" id="startBtn" type="button">⚡ 図鑑データを通信して開始！</button>
+      <a href="menu.html" class="btn-secondary" id="startBackBtn">メニューへ戻る</a>
+    </section>
+
+    <!-- 幕間 -->
+    <section class="overlay-screen" id="interScreen" style="background: rgba(4, 12, 20, 0.72);">
+      <div class="tag-chip" id="interTag">WILD ENCOUNTER</div>
+      <div class="big-title" id="interTitle">READY...</div>
+      <p class="desc-box" id="interSub" style="margin-bottom:0;"></p>
+    </section>
+
+    <!-- ゲームオーバー -->
+    <section class="overlay-screen" id="gameOverScreen">
+      <div class="tag-chip" style="border-color:var(--red); color:var(--red);">BLACKED OUT...</div>
+      <div class="big-title" style="background:linear-gradient(90deg,#ff2a55,#ff9900); -webkit-background-clip:text;">GAME OVER</div>
+      <p class="desc-box">目の前が真っ暗になった…！<br />ポケモンセンターで回復してすぐ再挑戦しよう！</p>
+      <button class="btn-primary" id="retryBtn" type="button" style="background:linear-gradient(90deg,#ff007f,#ffe600);">🔥 もう一度挑戦！</button>
+      <a href="menu.html" class="btn-secondary" id="goBackBtn">メニューへ戻る</a>
+    </section>
+
+    <!-- クリア＆暗号2文字目発表 -->
+    <section class="overlay-screen" id="clearScreen">
+      <div class="tag-chip" style="border-color:var(--yellow); color:var(--yellow);">STAGE 2 COMPLETE!!</div>
+      <div class="big-title">MEWTWO CAUGHT!!</div>
+      <div class="cipher-reward-card">
+        <div class="cipher-reward-label">🔑 暗号の2番目を獲得！</div>
+        <div class="cipher-reward-char" id="cipherCharDisplay">？</div>
+      </div>
+      <p class="desc-box" style="margin-bottom:16px;">メニュー画面のスロット2に自動記録されました！</p>
+      <a href="menu.html" class="btn-primary" id="clearMenuBtn" style="text-decoration:none; display:inline-block;">🏆 メニューへ戻る</a>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. menu.html 自動暗号・クリアデータ連携（編集不要）
+    // =========================================================================
+    const STAGE_ID = 2;
+    const STORAGE_MASK_KEY = "hyper_wario6_mask";
+    const STORAGE_CHUNKS_KEY = "hyper_wario6_chunks";
+    const SALT = 0x5A;
+
+    function deobfuscate(hex) {
+      if (!hex || hex.length % 2 !== 0) return "";
+      try {
+        const bytes = new Uint8Array(hex.length / 2);
+        for (let i = 0; i < bytes.length; i++) {
+          const b = parseInt(hex.substr(i * 2, 2), 16);
+          bytes[i] = (b ^ (SALT + ((i * 13) & 0xff))) & 0xff;
+        }
+        return new TextDecoder().decode(bytes);
+      } catch (e) { return ""; }
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let clearedMask = parseInt(urlParams.get("p") || "0", 10) || 0;
+    try { clearedMask |= parseInt(localStorage.getItem(STORAGE_MASK_KEY) || "0", 10) || 0; } catch (e) {}
+
+    function resolveStageCipher() {
+      const urlKey = urlParams.get("k");
+      if (urlKey) return deobfuscate(urlKey);
+      try {
+        const raw = localStorage.getItem(STORAGE_CHUNKS_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (arr && arr[STAGE_ID - 1]) return deobfuscate(arr[STAGE_ID - 1]);
+        }
+      } catch (e) {}
+      return "";
+    }
+
+    const stageCipherChar = resolveStageCipher();
+    function syncMenuLinks() {
+      const href = `menu.html?p=${clearedMask}`;
+      document.getElementById("backMenuTop").href = href;
+      document.getElementById("startBackBtn").href = href;
+      document.getElementById("goBackBtn").href = href;
+      if (!stageCipherChar) {
+        document.getElementById("startDesc").innerHTML =
+          "⚠️ <strong>menu.html</strong> から開くと暗号データが自動連携されます。<br/>このまま全20種のポケモンミニゲームを遊べます！";
+      }
+    }
+    syncMenuLinks();
+
+    // =========================================================================
+    // 2. 初代・赤緑 全151匹の日本語名＆PokéAPIローダー
+    // =========================================================================
+    const JA_NAMES = [
+      "", "フシギダネ","フシギソウ","フシギバナ","ヒトカゲ","リザード","リザードン","ゼニガメ","カメール","カメックス",
+      "キャタピー","トランセル","バタフリー","ビードル","コクーン","スピアー","ポッポ","ピジョン","ピジョット","コラッタ",
+      "ラッタ","オニスズメ","オニドリル","アーボ","アーボック","ピカチュウ","ライチュウ","サンド","サンドパン","ニドラン♀",
+      "ニドリーナ","ニドクイン","ニドラン♂","ニドリーノ","ニドキング","ピッピ","ピクシー","ロコン","キュウコン","プリン",
+      "プクリン","ズバット","ゴルバット","ナゾノクサ","クサイハナ","ラフレシア","パラス","パラセクト","コンパン","モルフォン",
+      "ディグダ","ダグトリオ","ニャース","ペルシアン","コダック","ゴルダック","マンキー","オコリザル","ガーディ","ウインディ",
+      "ニョロモ","ニョロゾ","ニョロボン","ケーシィ","ユンゲラー","フーディン","ワンリキー","ゴーリキー","カイリキー","マダツボミ",
+      "ウツドン","ウツボット","メノクラゲ","ドククラゲ","イシツブテ","ゴローン","ゴローニャ","ポニータ","ギャロップ","ヤドン",
+      "ヤドラン","コイル","レアコイル","カモネギ","ドードー","ドードリオ","パウワウ","ジュゴン","ベトベター","ベトベトン",
+      "シェルダー","パルシェン","ゴース","ゴースト","ゲンガー","イワーク","スリープ","スリーパー","クラブ","キングラー",
+      "ビリリダマ","マルマイン","タマタマ","ナッシー","カラカラ","ガラガラ","サワムラー","エビワラー","ベロリンガ","ドガース",
+      "マタドガス","サイホーン","サイドン","ラッキー","モンジャラ","ガルーラ","タッツー","シードラ","トサキント","アズマオウ",
+      "ヒトデマン","スターミー","バリヤード","ストライク","ルージュラ","エレブー","ブーバー","カイロス","ケンタロス","コイキング",
+      "ギャラドス","ラプラス","メタモン","イーブイ","シャワーズ","サンダース","ブースター","ポリゴン","オムナイト","オムスター",
+      "カブト","カブトプス","プテラ","カビゴン","フリーザー","サンダー","ファイヤー","ミニリュウ","ハクリュー","カイリュー",
+      "ミュウツー","ミュウ"
+    ];
+
+    const TYPE_INFO = {
+      fire:     { ja: "ほのお", col: "#ff5522", weak: "みず", wrong: ["くさ", "むし", "こおり"] },
+      water:    { ja: "みず", col: "#2979ff", weak: "でんき", wrong: ["ほのお", "じめん", "いわ"] },
+      grass:    { ja: "くさ", col: "#00cc66", weak: "ほのお", wrong: ["みず", "じめん", "でんき"] },
+      electric: { ja: "でんき", col: "#ffcc00", weak: "じめん", wrong: ["ひこう", "みず", "はがね"] },
+      rock:     { ja: "いわ", col: "#b89058", weak: "みず", wrong: ["ノーマル", "ほのお", "ひこう"] },
+      flying:   { ja: "ひこう", col: "#66ccff", weak: "でんき", wrong: ["くさ", "かくとう", "むし"] },
+      psychic:  { ja: "エスパー", col: "#ff44aa", weak: "ゴースト", wrong: ["かくとう", "どく", "ノーマル"] }
+    };
+
+    const pokeCache = new Map();
+    const FIXED_IDS = [1, 3, 4, 6, 7, 9, 25, 26, 50, 72, 94, 95, 100, 109, 113, 129, 130, 132, 133, 134, 135, 136, 143, 149, 150, 151];
+
+    function artUrl(id) {
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+    }
+
+    async function fetchPokemonData(id) {
+      if (pokeCache.has(id)) return pokeCache.get(id);
+      let entry = {
+        id,
+        name: JA_NAMES[id] || `No.${id}`,
+        img: artUrl(id),
+        weight: 50 + (id * 7) % 400,
+        height: 6 + (id * 3) % 22,
+        speed: 45 + (id * 11) % 85,
+        type: "normal"
+      };
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3200);
+        const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const json = await res.json();
+          const spStat = json.stats.find(s => s.stat.name === "speed");
+          entry = {
+            id,
+            name: JA_NAMES[id] || json.name,
+            img: json.sprites?.other?.["official-artwork"]?.front_default || json.sprites?.front_default || artUrl(id),
+            weight: json.weight, // 0.1kg単位
+            height: json.height, // 0.1m単位
+            speed: spStat ? spStat.base_stat : 60,
+            type: json.types?.[0]?.type?.name || "normal"
+          };
+        }
+      } catch (e) {}
+
+      // 画像の事前デコード（ミニゲーム表示瞬間のチラつき防止）
+      await new Promise((resolve) => {
+        const im = new Image();
+        im.onload = resolve;
+        im.onerror = resolve;
+        im.src = entry.img;
+        setTimeout(resolve, 1200);
+      });
+
+      pokeCache.set(id, entry);
+      return entry;
+    }
+
+    let isPreloaded = false;
+    async function preloadPokedex() {
+      if (isPreloaded) return;
+      const btn = document.getElementById("startBtn");
+      const wrap = document.getElementById("loadBarWrap");
+      const fill = document.getElementById("loadBarFill");
+      btn.disabled = true;
+      btn.textContent = "📡 PokéAPIから図鑑データ受信中...";
+      wrap.style.display = "block";
+
+      // 必須ポケモン＋ランダム初代ポケモン計34匹を一括取得
+      const idSet = new Set(FIXED_IDS);
+      while (idSet.size < 34) {
+        idSet.add(1 + Math.floor(Math.random() * 151));
+      }
+      const list = Array.from(idSet);
+      let done = 0;
+      await Promise.all(
+        list.map(async (id) => {
+          await fetchPokemonData(id);
+          done++;
+          fill.style.width = `${Math.round((done / list.length) * 100)}%`;
+        })
+      );
+      isPreloaded = true;
+      btn.disabled = false;
+      btn.textContent = "⚡ GAME START !!";
+    }
+
+    function getRandomPool(count, excludeIds = []) {
+      const all = Array.from(pokeCache.values()).filter(p => !excludeIds.includes(p.id));
+      const copy = [...all].sort(() => Math.random() - 0.5);
+      return copy.slice(0, count);
+    }
+
+    // =========================================================================
+    // 3. Web Audio シンセ効果音（ポケモン風8bit＋サイバーサウンド）
+    // =========================================================================
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, type = "square", dur = 0.1, slide = null, vol = 0.13) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+
+    const SE = {
+      tap: () => playTone(680, "square", 0.06, 980, 0.12),
+      throw: () => playTone(380, "triangle", 0.16, 1180, 0.15),
+      slash: () => playTone(1350, "sawtooth", 0.08, 260, 0.15),
+      hit: () => playTone(260, "sawtooth", 0.12, 80, 0.18),
+      wobble: () => playTone(440, "sine", 0.09, 560, 0.13),
+      win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, "square", 0.1, null, 0.14), i * 55)),
+      miss: () => {
+        playTone(195, "sawtooth", 0.2, 90, 0.2);
+        setTimeout(() => playTone(138, "sawtooth", 0.28, 65, 0.2), 130);
+      },
+      speedUp: () => [440, 554, 659, 880, 1174].forEach((f, i) => setTimeout(() => playTone(f, "square", 0.09, null, 0.15), i * 60)),
+      bossWarn: () => { for (let i = 0; i < 3; i++) setTimeout(() => playTone(340, "sawtooth", 0.22, 160, 0.2), i * 230); },
+      fanfare: () => [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) =>
+        setTimeout(() => playTone(f, "square", i === 6 ? 0.52 : 0.13, null, 0.17), i * 110))
+    };
+
+    // =========================================================================
+    // 4. パーティクル爆発＆スワイプ軌跡キャンバス
+    // =========================================================================
+    const fxCanvas = document.getElementById("fxCanvas");
+    const fxCtx = fxCanvas.getContext("2d");
+    const shellEl = document.getElementById("stageShell");
+    const arenaEl = document.getElementById("playArena");
+
+    let cw = 360, ch = 640;
+    function resizeFx() {
+      const r = shellEl.getBoundingClientRect();
+      cw = fxCanvas.width = r.width;
+      ch = fxCanvas.height = r.height;
+    }
+    window.addEventListener("resize", resizeFx);
+    resizeFx();
+
+    const particles = [];
+    const slashTrail = [];
+
+    function spawnBurst(x, y, color = "#00ff88", count = 22) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.35;
+        const sp = 2 + Math.random() * 6.2;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * sp,
+          vy: Math.sin(ang) * sp,
+          size: 3 + Math.random() * 4.5,
+          color,
+          life: 1
+        });
+      }
+    }
+
+    // 統合ポインター管理（shell基準＆arena基準）
+    const ptr = {
+      x: 0, y: 0, ax: 0, ay: 0,
+      startX: 0, startY: 0, lastX: 0, lastY: 0,
+      dx: 0, dy: 0, down: false
+    };
+
+    // =========================================================================
+    // 5. 全20種類の赤緑ポケモンAPIミニゲーム定義
+    // =========================================================================
+    const MICROGAMES = [
+      // 1. シルエットクイズ「だーれだ？」
+      {
+        cmd: "だーれだ？", sub: "シルエットのポケモンを選べ！", dur: 4.2,
+        init(st) {
+          const picks = getRandomPool(4);
+          const ans = picks[0];
+          const choices = [...picks].sort(() => Math.random() - 0.5);
+          arenaEl.innerHTML = `
+            <img id="silImg" src="${ans.img}" class="poke-sprite silhouette" style="transform:scale(1.1);" />
+            <div class="choice-grid" id="silGrid"></div>
+          `;
+          const grid = document.getElementById("silGrid");
+          choices.forEach(p => {
+            const btn = document.createElement("button");
+            btn.className = "choice-btn";
+            btn.textContent = p.name;
+            btn.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              document.getElementById("silImg").classList.remove("silhouette");
+              spawnBurst(cw / 2, ch * 0.4, p.id === ans.id ? "#00ff88" : "#ff2a55", 26);
+              finishMicrogame(p.id === ans.id);
+            });
+            grid.appendChild(btn);
+          });
+        },
+        update() {}
+      },
+
+      // 2. フリック捕獲！モンスターボール投げ
+      {
+        cmd: "ボールを投げろ！", sub: "上へフリックして捕まえろ！", dur: 4.3,
+        init(st) {
+          const target = getRandomPool(1, [150])[0];
+          arenaEl.innerHTML = `
+            <div style="position:relative; width:100%; height:100%;">
+              <img id="wildPoke" src="${target.img}" class="poke-sprite" style="position:absolute; width:118px; height:118px; top:14px; left:50%; transform:translateX(-50%);" />
+              <div id="throwBall" class="pokeball" style="position:absolute; bottom:12px; left:50%; transform:translateX(-50%);"></div>
+            </div>
+          `;
+          st.pokeEl = document.getElementById("wildPoke");
+          st.ballEl = document.getElementById("throwBall");
+          st.px = 50;
+          st.bx = 50; st.by = 82;
+          st.vx = 0; st.vy = 0;
+          st.thrown = false;
+          st.t = Math.random() * 5;
+        },
+        update(st, dt, speed) {
+          st.t += dt * 2.6 * speed;
+          st.px = 50 + Math.sin(st.t) * 32;
+          st.pokeEl.style.left = `${st.px}%`;
+
+          if (st.thrown) {
+            st.bx += st.vx * dt;
+            st.by += st.vy * speed * dt;
+            st.ballEl.style.left = `${st.bx}%`;
+            st.ballEl.style.top = `${st.by}%`;
+            st.ballEl.style.bottom = "auto";
+            st.ballEl.style.transform = `translate(-50%, -50%) rotate(${st.by * 12}deg)`;
+
+            if (st.by < 28 && st.by > 6 && Math.abs(st.bx - st.px) < 22) {
+              SE.win();
+              st.pokeEl.style.transform = "translateX(-50%) scale(0)";
+              spawnBurst(cw * (st.px / 100), ch * 0.32, "#ffe600", 30);
+              finishMicrogame(true);
+            } else if (st.by <= -8 || st.bx < -10 || st.bx > 110) {
+              finishMicrogame(false);
+            }
+          }
+        },
+        onUp(st) {
+          if (!st.thrown && ptr.y - ptr.startY < -22) {
+            SE.throw();
+            st.thrown = true;
+            st.by = 80;
+            st.vx = ((ptr.x - ptr.startX) / cw) * 145;
+            st.vy = -145;
+          }
+        }
+      },
+
+      // 3. こうかばつぐん！（タイプ相性バトル）
+      {
+        cmd: "こうかばつぐん！", sub: "弱点をつける技タイプを選べ！", dur: 4.3,
+        init() {
+          const candidates = [
+            { id: 6, t: "fire" }, { id: 9, t: "water" }, { id: 3, t: "grass" },
+            { id: 25, t: "electric" }, { id: 95, t: "rock" }, { id: 130, t: "flying" }
+          ];
+          const pick = candidates[Math.floor(Math.random() * candidates.length)];
+          const p = pokeCache.get(pick.id) || getRandomPool(1)[0];
+          const info = TYPE_INFO[pick.t];
+          const opts = [info.weak, ...info.wrong].sort(() => Math.random() - 0.5);
+
+          arenaEl.innerHTML = `
+            <span class="type-badge" style="background:${info.col};">あいて：${p.name}（${info.ja}タイプ）</span>
+            <img src="${p.img}" class="poke-sprite" style="width:124px;height:124px;margin:4px 0;" />
+            <div class="choice-grid" id="typeGrid"></div>
+          `;
+          const grid = document.getElementById("typeGrid");
+          opts.forEach(opt => {
+            const b = document.createElement("button");
+            b.className = "choice-btn";
+            b.textContent = `${opt}わざ！`;
+            b.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              const ok = opt === info.weak;
+              spawnBurst(cw / 2, ch * 0.42, ok ? "#ffe600" : "#ff2a55", 26);
+              finishMicrogame(ok);
+            });
+            grid.appendChild(b);
+          });
+        },
+        update() {}
+      },
+
+      // 4. どっちが重い？（PokéAPI weight対決）
+      {
+        cmd: "どっちが重い？", sub: "体重が重いポケモンをタップ！", dur: 4.1,
+        init() {
+          let pair = getRandomPool(2);
+          let guard = 0;
+          while (Math.abs(pair[0].weight - pair[1].weight) < 60 && guard++ < 12) pair = getRandomPool(2);
+          const heavierId = pair[0].weight >= pair[1].weight ? pair[0].id : pair[1].id;
+
+          arenaEl.innerHTML = `<div class="vs-row" id="weightRow"></div>`;
+          const row = document.getElementById("weightRow");
+          pair.forEach(p => {
+            const card = document.createElement("div");
+            card.className = "poke-card";
+            card.innerHTML = `
+              <img src="${p.img}" />
+              <div class="poke-card-name">${p.name}</div>
+              <div class="poke-card-sub" id="wSub_${p.id}">？？？ kg</div>
+            `;
+            card.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              pair.forEach(x => {
+                const el = document.getElementById(`wSub_${x.id}`);
+                if (el) el.textContent = `${(x.weight / 10).toFixed(1)} kg`;
+              });
+              spawnBurst(e.clientX - shellEl.getBoundingClientRect().left, e.clientY - shellEl.getBoundingClientRect().top, p.id === heavierId ? "#00ff88" : "#ff2a55", 24);
+              finishMicrogame(p.id === heavierId);
+            });
+            row.appendChild(card);
+          });
+        },
+        update() {}
+      },
+
+      // 5. どっちが大きい？（PokéAPI height対決）
+      {
+        cmd: "どっちが大きい？", sub: "たかさが高い方をタップ！", dur: 4.1,
+        init() {
+          let pair = getRandomPool(2);
+          let guard = 0;
+          while (Math.abs(pair[0].height - pair[1].height) < 5 && guard++ < 12) pair = getRandomPool(2);
+          const tallerId = pair[0].height >= pair[1].height ? pair[0].id : pair[1].id;
+
+          arenaEl.innerHTML = `<div class="vs-row" id="heightRow"></div>`;
+          const row = document.getElementById("heightRow");
+          pair.forEach(p => {
+            const card = document.createElement("div");
+            card.className = "poke-card";
+            card.innerHTML = `
+              <img src="${p.img}" />
+              <div class="poke-card-name">${p.name}</div>
+              <div class="poke-card-sub" id="hSub_${p.id}">？？？ m</div>
+            `;
+            card.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              pair.forEach(x => {
+                const el = document.getElementById(`hSub_${x.id}`);
+                if (el) el.textContent = `${(x.height / 10).toFixed(1)} m`;
+              });
+              finishMicrogame(p.id === tallerId);
+            });
+            row.appendChild(card);
+          });
+        },
+        update() {}
+      },
+
+      // 6. ビリリダマ大爆発よけ！
+      {
+        cmd: "よけろ！", sub: "左右スライドでビリリダマ回避！", dur: 4.0, survive: true,
+        init(st) {
+          const pika = pokeCache.get(25);
+          const volt = pokeCache.get(100);
+          arenaEl.innerHTML = `
+            <div id="dodgeBox" style="position:relative;width:100%;height:100%;overflow:hidden;">
+              <img id="pikaRunner" src="${pika.img}" style="position:absolute;width:72px;height:72px;bottom:8px;left:50%;transform:translateX(-50%);" />
+            </div>
+          `;
+          const box = document.getElementById("dodgeBox");
+          st.pikaEl = document.getElementById("pikaRunner");
+          st.px = 50;
+          st.bombs = [];
+          for (let i = 0; i < 4; i++) {
+            const b = document.createElement("img");
+            b.src = volt.img;
+            b.style.cssText = "position:absolute;width:58px;height:58px;transform:translate(-50%,-50%);";
+            box.appendChild(b);
+            st.bombs.push({ el: b, x: 18 + Math.random() * 64, y: -15 - i * 34 });
+          }
+        },
+        update(st, dt, speed) {
+          const arenaRect = arenaEl.getBoundingClientRect();
+          if (ptr.down) {
+            st.px = Math.max(12, Math.min(88, ((ptr.ax) / arenaRect.width) * 100));
+          }
+          st.pikaEl.style.left = `${st.px}%`;
+
+          for (const b of st.bombs) {
+            b.y += 52 * speed * dt;
+            b.el.style.left = `${b.x}%`;
+            b.el.style.top = `${b.y}%`;
+            if (b.y > 74 && b.y < 94 && Math.abs(b.x - st.px) < 17) {
+              spawnBurst(cw * (st.px / 100), ch * 0.72, "#ff2a55", 30);
+              finishMicrogame(false);
+              return;
+            }
+          }
+        }
+      },
+
+      // 7. カビゴンを起こせ！（ポケモンのふえ連打）
+      {
+        cmd: "カビゴンを起こせ！", sub: "7回タップで笛を吹きまくろう！", dur: 3.9,
+        init(st) {
+          const snorlax = pokeCache.get(143);
+          st.left = 7;
+          arenaEl.innerHTML = `
+            <div id="zzzText" style="font-size:24px;font-weight:900;color:var(--cyan);margin-bottom:4px;">💤 Zzz... (残り7回)</div>
+            <img id="snorImg" src="${snorlax.img}" class="poke-sprite" style="width:165px;height:165px;cursor:pointer;pointer-events:auto;" />
+            <div style="margin-top:10px;padding:10px 22px;border-radius:999px;background:linear-gradient(90deg,#00ff88,#00f5ff);color:#041512;font-weight:900;">🎶 タップでポケモンのふえ！</div>
+          `;
+        },
+        update() {},
+        onDown(st) {
+          st.left--;
+          playTone(580 + (7 - st.left) * 75, "triangle", 0.09, null, 0.14);
+          const img = document.getElementById("snorImg");
+          if (img) img.style.transform = `scale(${1 + (7 - st.left) * 0.04}) rotate(${(st.left % 2 ? -6 : 6)}deg)`;
+          const z = document.getElementById("zzzText");
+          if (z) z.textContent = st.left > 0 ? `🎵 ピロリロ♪ (残り${st.left}回)` : "💢 ガバッ！！起きた！";
+          spawnBurst(ptr.x, ptr.y, "#00ff88", 10);
+          if (st.left <= 0) finishMicrogame(true);
+        }
+      },
+
+      // 8. いあいぎり！（揺れる草むらスワイプ切断）
+      {
+        cmd: "いあいぎり！", sub: "揺れている草むらをスワイプで斬れ！", dur: 4.1,
+        init(st) {
+          const hidePoke = getRandomPool(1)[0];
+          st.winIdx = Math.floor(Math.random() * 3);
+          st.done = false;
+          arenaEl.innerHTML = `
+            <div style="display:flex;gap:14px;justify-content:center;align-items:center;width:100%;height:100%;" id="bushRow"></div>
+          `;
+          const row = document.getElementById("bushRow");
+          st.bushes = [0, 1, 2].map(i => {
+            const wrap = document.createElement("div");
+            wrap.style.cssText = "position:relative;width:100px;height:110px;display:flex;align-items:center;justify-content:center;";
+            wrap.innerHTML = `
+              ${i === st.winIdx ? `<img src="${hidePoke.img}" style="position:absolute;width:90px;height:90px;opacity:0;transition:0.2s;" id="hiddenMon" />` : ""}
+              <div class="bush-icon" style="font-size:66px;filter:drop-shadow(0 0 12px #00ff88);">🌿</div>
+            `;
+            row.appendChild(wrap);
+            return { el: wrap, icon: wrap.querySelector(".bush-icon"), isWin: i === st.winIdx };
+          });
+          st.t = 0;
+        },
+        update(st, dt) {
+          st.t += dt * 32;
+          st.bushes.forEach(b => {
+            if (b.isWin && !st.done) {
+              b.icon.style.transform = `translateX(${Math.sin(st.t) * 6}px) rotate(${Math.cos(st.t) * 7}deg)`;
+            }
+          });
+          if (!st.done && ptr.down && Math.hypot(ptr.dx, ptr.dy) > 8) {
+            const clientX = ptr.x + shellEl.getBoundingClientRect().left;
+            const clientY = ptr.y + shellEl.getBoundingClientRect().top;
+            for (const b of st.bushes) {
+              const r = b.el.getBoundingClientRect();
+              if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+                st.done = true;
+                SE.slash();
+                b.icon.style.opacity = "0.15";
+                if (b.isWin) {
+                  const hm = document.getElementById("hiddenMon");
+                  if (hm) hm.style.opacity = "1";
+                  spawnBurst(ptr.x, ptr.y, "#00ff88", 26);
+                  finishMicrogame(true);
+                } else {
+                  finishMicrogame(false);
+                }
+                return;
+              }
+            }
+          }
+        }
+      },
+
+      // 9. イーブイ進化！対応する石をドラッグ！
+      {
+        cmd: "しんかさせろ！", sub: "指定の進化になる石をイーブイへドラッグ！", dur: 4.4,
+        init(st) {
+          const eevee = pokeCache.get(133);
+          const targets = [
+            { id: 134, label: "シャワーズ", stone: "water", icon: "💧みずのいし", col: "#2979ff" },
+            { id: 135, label: "サンダース", stone: "thunder", icon: "⚡かみなりのいし", col: "#ffe600" },
+            { id: 136, label: "ブースター", stone: "fire", icon: "🔥ほのおのいし", col: "#ff5522" }
+          ];
+          const goal = targets[Math.floor(Math.random() * 3)];
+          st.goal = goal;
+
+          arenaEl.innerHTML = `
+            <div style="font-size:16px;font-weight:900;color:var(--yellow);margin-bottom:6px;">お題：【${goal.label}】に進化させろ！</div>
+            <img id="eeveeImg" src="${eevee.img}" class="poke-sprite" style="width:128px;height:128px;margin-bottom:14px;" />
+            <div style="display:flex;gap:8px;width:100%;justify-content:center;" id="stoneBox"></div>
+          `;
+          const box = document.getElementById("stoneBox");
+          targets.forEach(t => {
+            const chip = document.createElement("div");
+            chip.style.cssText = `padding:12px 10px;border-radius:14px;background:rgba(0,0,0,0.65);border:2px solid ${t.col};font-size:13px;font-weight:900;cursor:grab;touch-action:none;`;
+            chip.textContent = t.icon;
+            chip.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              st.dragging = { stone: t.stone, evoId: t.id, el: chip };
+              chip.style.transform = "scale(1.12)";
+            });
+            box.appendChild(chip);
+          });
+          st.dragging = null;
+        },
+        update(st) {
+          if (st.dragging && ptr.down) {
+            st.dragging.el.style.transform = `translate(${ptr.x - ptr.startX}px, ${ptr.y - ptr.startY}px) scale(1.12)`;
+          }
+        },
+        onUp(st) {
+          if (!st.dragging) return;
+          const eeveeEl = document.getElementById("eeveeImg");
+          if (eeveeEl) {
+            const er = eeveeEl.getBoundingClientRect();
+            const sr = shellEl.getBoundingClientRect();
+            const cx = ptr.x + sr.left, cy = ptr.y + sr.top;
+            if (cx >= er.left - 25 && cx <= er.right + 25 && cy >= er.top - 25 && cy <= er.bottom + 25) {
+              const evolved = pokeCache.get(st.dragging.evoId);
+              if (evolved) eeveeEl.src = evolved.img;
+              const ok = st.dragging.stone === st.goal.stone;
+              spawnBurst(ptr.x, ptr.y, ok ? "#ffe600" : "#ff2a55", 30);
+              finishMicrogame(ok);
+              return;
+            }
+          }
+          st.dragging.el.style.transform = "";
+          st.dragging = null;
+        }
+      },
+
+      // 10. シルフスコープ！（暗闇からゲンガーを探せ）
+      {
+        cmd: "照らして見つけろ！", sub: "暗闇を指でなぞりゲンガーを発見せよ！", dur: 4.3,
+        init(st) {
+          const gengar = pokeCache.get(94);
+          st.gx = 22 + Math.random() * 56;
+          st.gy = 24 + Math.random() * 52;
+          st.hold = 0;
+          arenaEl.innerHTML = `
+            <div id="darkTower" style="position:relative;width:100%;height:100%;border-radius:18px;overflow:hidden;background:#030208;">
+              <img src="${gengar.img}" style="position:absolute;width:105px;height:105px;left:${st.gx}%;top:${st.gy}%;transform:translate(-50%,-50%);" />
+              <div id="darkMask" style="position:absolute;inset:0;background:radial-gradient(circle 68px at 50% 50%, transparent 0%, rgba(2,2,10,0.98) 100%);"></div>
+            </div>
+          `;
+          st.mask = document.getElementById("darkMask");
+        },
+        update(st, dt) {
+          const r = arenaEl.getBoundingClientRect();
+          const pxPct = Math.max(0, Math.min(100, (ptr.ax / r.width) * 100));
+          const pyPct = Math.max(0, Math.min(100, (ptr.ay / r.height) * 100));
+          st.mask.style.background = `radial-gradient(circle 74px at ${pxPct}% ${pyPct}%, rgba(0,255,136,0.12) 0%, rgba(2,2,10,0.98) 100%)`;
+
+          if (ptr.down && Math.hypot(pxPct - st.gx, pyPct - st.gy) < 16) {
+            st.hold += dt;
+            if (st.hold > 0.28) {
+              st.mask.style.opacity = "0";
+              spawnBurst(ptr.x, ptr.y, "#b537f2", 28);
+              finishMicrogame(true);
+            }
+          } else {
+            st.hold = 0;
+          }
+        }
+      },
+
+      // 11. なみのりピカチュウ！（障害物ジャンプ）
+      {
+        cmd: "なみのりジャンプ！", sub: "タップでメノクラゲを飛び越えろ！", dur: 4.0, survive: true,
+        init(st) {
+          const pika = pokeCache.get(25);
+          const tenta = pokeCache.get(72);
+          arenaEl.innerHTML = `
+            <div style="position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(180deg,transparent 55%,rgba(0,180,255,0.32) 100%);">
+              <div id="surfPika" style="position:absolute;left:18%;bottom:18%;transform:translateX(-50%);text-align:center;">
+                <img src="${pika.img}" style="width:74px;height:74px;display:block;" />
+                <div style="width:70px;height:12px;border-radius:999px;background:#ff007f;border:2px solid #fff;margin-top:-8px;"></div>
+              </div>
+              <img id="obsTenta" src="${tenta.img}" style="position:absolute;width:66px;height:66px;bottom:16%;left:108%;transform:translateX(-50%);" />
+            </div>
+          `;
+          st.pika = document.getElementById("surfPika");
+          st.obs = document.getElementById("obsTenta");
+          st.py = 0; st.vy = 0; st.ox = 108;
+        },
+        update(st, dt, speed) {
+          st.vy -= 420 * dt;
+          st.py = Math.max(0, st.py + st.vy * dt);
+          st.pika.style.bottom = `${18 + st.py * 0.22}%`;
+
+          st.ox -= 58 * speed * dt;
+          st.obs.style.left = `${st.ox}%`;
+          if (Math.abs(st.ox - 18) < 11 && st.py < 48) {
+            spawnBurst(cw * 0.22, ch * 0.65, "#ff2a55", 26);
+            finishMicrogame(false);
+          }
+        },
+        onDown(st) {
+          if (st.py <= 4) { SE.tap(); st.vy = 215; }
+        }
+      },
+
+      // 12. ディグダたたき！（ドガースは叩くな）
+      {
+        cmd: "ディグダを叩け！", sub: "3匹タップ！（ドガースは触るな）", dur: 4.3,
+        init(st) {
+          const dig = pokeCache.get(50);
+          const kof = pokeCache.get(109);
+          st.digImg = dig.img;
+          st.kofImg = kof.img;
+          st.hits = 0;
+          arenaEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;" id="moleGrid"></div>`;
+          const g = document.getElementById("moleGrid");
+          st.holes = [0, 1, 2].map(() => {
+            const cell = document.createElement("div");
+            cell.style.cssText = "height:135px;border-radius:18px;background:rgba(30,20,12,0.85);border:2px solid #8d5b34;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;";
+            const img = document.createElement("img");
+            img.src = dig.img;
+            img.style.cssText = "width:84px;height:84px;transform:translateY(95px);transition:transform 0.12s;";
+            cell.appendChild(img);
+            const hObj = { img, up: false, bad: false, timer: Math.random() * 0.35 };
+            cell.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              if (!hObj.up) return;
+              if (hObj.bad) {
+                spawnBurst(ptr.x, ptr.y, "#ff2a55", 26);
+                finishMicrogame(false);
+                return;
+              }
+              SE.hit();
+              hObj.up = false;
+              hObj.img.style.transform = "translateY(95px)";
+              hObj.timer = 0.25;
+              spawnBurst(ptr.x, ptr.y, "#00ff88", 14);
+              st.hits++;
+              if (st.hits >= 3) finishMicrogame(true);
+            });
+            g.appendChild(cell);
+            return hObj;
+          });
+        },
+        update(st, dt, speed) {
+          st.holes.forEach(h => {
+            h.timer -= dt * speed;
+            if (h.timer <= 0) {
+              h.up = !h.up;
+              h.bad = h.up && Math.random() < 0.28;
+              h.img.src = h.bad ? st.kofImg : st.digImg;
+              h.img.style.transform = h.up ? "translateY(0px)" : "translateY(95px)";
+              h.timer = h.up ? 0.85 : 0.32;
+            }
+          });
+        }
+      },
+
+      // 13. コイキングのはねる！（頂点ゲージタップ）
+      {
+        cmd: "大ジャンプしろ！", sub: "緑ゾーンに来た瞬間にタップ！", dur: 3.9,
+        init(st) {
+          const carp = pokeCache.get(129);
+          arenaEl.innerHTML = `
+            <img id="carpImg" src="${carp.img}" class="poke-sprite" style="transition:transform 0.35s cubic-bezier(0.2,1.5,0.4,1);" />
+            <div style="width:90%;height:24px;border-radius:999px;background:#111;border:2px solid #fff;position:relative;margin-top:20px;overflow:hidden;">
+              <div style="position:absolute;left:38%;width:24%;top:0;bottom:0;background:rgba(0,255,136,0.45);"></div>
+              <div id="carpBar" style="position:absolute;top:0;bottom:0;width:10px;background:var(--yellow);left:0%;"></div>
+            </div>
+          `;
+          st.t = 0;
+          st.done = false;
+        },
+        update(st, dt, speed) {
+          if (st.done) return;
+          st.t += dt * 3.8 * speed;
+          st.pos = (Math.sin(st.t) * 0.5 + 0.5) * 96;
+          const bar = document.getElementById("carpBar");
+          if (bar) bar.style.left = `${st.pos}%`;
+        },
+        onDown(st) {
+          if (st.done) return;
+          st.done = true;
+          const ok = st.pos >= 36 && st.pos <= 64;
+          const carpEl = document.getElementById("carpImg");
+          if (ok && carpEl) {
+            SE.throw();
+            carpEl.style.transform = "translateY(-150px) rotate(360deg) scale(1.25)";
+            spawnBurst(cw / 2, ch * 0.42, "#ffe600", 28);
+          }
+          finishMicrogame(ok);
+        }
+      },
+
+      // 14. 図鑑ナンバー順タップ！（小さい順）
+      {
+        cmd: "図鑑番号順！", sub: "No.が小さい順に3匹タップ！", dur: 4.5,
+        init(st) {
+          const three = getRandomPool(3);
+          st.order = [...three].sort((a, b) => a.id - b.id).map(p => p.id);
+          st.step = 0;
+          arenaEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;" id="dexOrderRow"></div>`;
+          const row = document.getElementById("dexOrderRow");
+          three.forEach(p => {
+            const card = document.createElement("div");
+            card.className = "poke-card";
+            card.innerHTML = `
+              <img src="${p.img}" style="width:82px;height:82px;" />
+              <div class="poke-card-name" style="font-size:12.5px;">${p.name}</div>
+              <div class="poke-card-sub">No.${String(p.id).padStart(3, "0")}</div>
+            `;
+            card.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              if (card.dataset.done) return;
+              if (p.id === st.order[st.step]) {
+                SE.tap();
+                card.dataset.done = "1";
+                card.style.opacity = "0.28";
+                spawnBurst(ptr.x, ptr.y, "#00ff88", 14);
+                st.step++;
+                if (st.step >= 3) finishMicrogame(true);
+              } else {
+                finishMicrogame(false);
+              }
+            });
+            row.appendChild(card);
+          });
+        },
+        update() {}
+      },
+
+      // 15. どっちが速い？（PokéAPI speed種族値対決）
+      {
+        cmd: "どっちが速い？", sub: "すばやさ種族値が高い方をタップ！", dur: 4.1,
+        init() {
+          let pair = getRandomPool(2);
+          let guard = 0;
+          while (Math.abs(pair[0].speed - pair[1].speed) < 22 && guard++ < 15) pair = getRandomPool(2);
+          const fasterId = pair[0].speed >= pair[1].speed ? pair[0].id : pair[1].id;
+
+          arenaEl.innerHTML = `<div class="vs-row" id="spdRow"></div>`;
+          const row = document.getElementById("spdRow");
+          pair.forEach(p => {
+            const card = document.createElement("div");
+            card.className = "poke-card";
+            card.innerHTML = `
+              <img src="${p.img}" />
+              <div class="poke-card-name">${p.name}</div>
+              <div class="poke-card-sub" id="sSub_${p.id}">SPEED: ？？？</div>
+            `;
+            card.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              pair.forEach(x => {
+                const el = document.getElementById(`sSub_${x.id}`);
+                if (el) el.textContent = `SPEED: ${x.speed}`;
+              });
+              finishMicrogame(p.id === fasterId);
+            });
+            row.appendChild(card);
+          });
+        },
+        update() {}
+      },
+
+      // 16. サファリゾーン！（照準が重なった瞬間にタップ）
+      {
+        cmd: "ロックオン捕獲！", sub: "照準が重なった瞬間にタップ！", dur: 4.0,
+        init(st) {
+          const chansey = pokeCache.get(113);
+          arenaEl.innerHTML = `
+            <div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+              <img id="safariMon" src="${chansey.img}" class="poke-sprite" style="position:absolute;" />
+              <div style="width:118px;height:118px;border-radius:50%;border:3px dashed var(--lime);box-shadow:0 0 18px rgba(0,255,136,0.45);pointer-events:none;"></div>
+            </div>
+          `;
+          st.mon = document.getElementById("safariMon");
+          st.t = Math.random() * 3;
+        },
+        update(st, dt, speed) {
+          st.t += dt * 3.3 * speed;
+          st.offset = Math.sin(st.t) * 125;
+          st.mon.style.transform = `translateX(${st.offset}px)`;
+        },
+        onDown(st) {
+          if (Math.abs(st.offset) < 46) {
+            spawnBurst(cw / 2, ch * 0.48, "#00ff88", 28);
+            finishMicrogame(true);
+          } else {
+            finishMicrogame(false);
+          }
+        }
+      },
+
+      // 17. メタモン変身見破り！
+      {
+        cmd: "メタモンを探せ！", sub: "1匹だけぷるぷる震える偽物をタップ！", dur: 4.1,
+        init(st) {
+          const model = getRandomPool(1, [132])[0];
+          const ditto = pokeCache.get(132);
+          const fakeIdx = Math.floor(Math.random() * 4);
+          arenaEl.innerHTML = `<div class="choice-grid" id="dittoGrid" style="margin-top:0;"></div>`;
+          const g = document.getElementById("dittoGrid");
+          st.cards = [0, 1, 2, 3].map(i => {
+            const card = document.createElement("div");
+            card.className = "poke-card";
+            card.innerHTML = `<img src="${model.img}" style="width:92px;height:92px;${i === fakeIdx ? "filter:hue-rotate(22deg);" : ""}" />`;
+            card.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              if (i === fakeIdx) {
+                card.querySelector("img").src = ditto.img;
+                spawnBurst(ptr.x, ptr.y, "#ff007f", 26);
+              }
+              finishMicrogame(i === fakeIdx);
+            });
+            g.appendChild(card);
+            return { img: card.querySelector("img"), fake: i === fakeIdx };
+          });
+          st.t = 0;
+        },
+        update(st, dt) {
+          st.t += dt * 28;
+          st.cards.forEach(c => {
+            if (c.fake) c.img.style.transform = `scale(${1 + Math.sin(st.t) * 0.07}, ${1 - Math.sin(st.t) * 0.07})`;
+          });
+        }
+      },
+
+      // 18. ドガースのどくガス弾迎撃！
+      {
+        cmd: "どくガスを消せ！", sub: "紫のヘドロ弾を4つタップ！", dur: 3.9,
+        init(st) {
+          const kof = pokeCache.get(109);
+          arenaEl.innerHTML = `
+            <div id="gasField" style="position:relative;width:100%;height:100%;">
+              <img src="${kof.img}" style="position:absolute;top:6px;left:50%;transform:translateX(-50%);width:86px;height:86px;opacity:0.8;" />
+            </div>
+          `;
+          const f = document.getElementById("gasField");
+          st.orbs = [];
+          for (let i = 0; i < 4; i++) {
+            const orb = document.createElement("div");
+            orb.style.cssText = "position:absolute;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle,#ff66ff,#7b1fa2);border:2px solid #fff;box-shadow:0 0 16px #b537f2;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;transform:translate(-50%,-50%);";
+            orb.textContent = "☠️";
+            const item = { el: orb, x: 20 + Math.random() * 60, y: 30 + Math.random() * 52, vx: (Math.random() - 0.5) * 35, vy: (Math.random() - 0.5) * 35, alive: true };
+            orb.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              if (!item.alive) return;
+              item.alive = false;
+              SE.hit();
+              orb.remove();
+              spawnBurst(ptr.x, ptr.y, "#e066ff", 14);
+              if (st.orbs.every(o => !o.alive)) finishMicrogame(true);
+            });
+            f.appendChild(orb);
+            st.orbs.push(item);
+          }
+        },
+        update(st, dt) {
+          st.orbs.forEach(o => {
+            if (!o.alive) return;
+            o.x += o.vx * dt; o.y += o.vy * dt;
+            if (o.x < 14 || o.x > 86) o.vx *= -1;
+            if (o.y < 24 || o.y > 86) o.vy *= -1;
+            o.el.style.left = `${o.x}%`;
+            o.el.style.top = `${o.y}%`;
+          });
+        }
+      },
+
+      // 19. しんかの瞬間！（正しい進化後を当てろ）
+      {
+        cmd: "進化後はどれ？", sub: "正しい進化後のポケモンをタップ！", dur: 4.1,
+        init() {
+          const chains = [
+            [1, 3], [4, 6], [7, 9], [25, 26], [129, 130], [149, 149]
+          ].slice(0, 5);
+          const [baseId, evoId] = chains[Math.floor(Math.random() * chains.length)];
+          const baseP = pokeCache.get(baseId);
+          const evoP = pokeCache.get(evoId);
+          const wrongs = getRandomPool(3, [baseId, evoId]);
+          const opts = [evoP, ...wrongs].sort(() => Math.random() - 0.5);
+
+          arenaEl.innerHTML = `
+            <div style="font-size:13px;font-weight:900;color:var(--cyan);">おや…！？ ${baseP.name} のようすが…！</div>
+            <img src="${baseP.img}" class="poke-sprite" style="width:110px;height:110px;filter:drop-shadow(0 0 18px #fff);" />
+            <div class="choice-grid" id="evoGrid"></div>
+          `;
+          const g = document.getElementById("evoGrid");
+          opts.forEach(p => {
+            const b = document.createElement("button");
+            b.className = "choice-btn";
+            b.textContent = p.name;
+            b.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              finishMicrogame(p.id === evoId);
+            });
+            g.appendChild(b);
+          });
+        },
+        update() {}
+      },
+
+      // 20. 長押しゲット！（縮小リング合わせ）
+      {
+        cmd: "長押しで捕獲！", sub: "押して緑リングまで縮め、指を離せ！", dur: 4.3,
+        init(st) {
+          arenaEl.innerHTML = `
+            <div style="position:relative;width:210px;height:210px;display:flex;align-items:center;justify-content:center;">
+              <div style="position:absolute;width:112px;height:112px;border-radius:50%;border:10px solid rgba(0,255,136,0.45);"></div>
+              <div id="shrinkRing" style="position:absolute;width:200px;height:200px;border-radius:50%;border:4px solid var(--yellow);"></div>
+              <div class="pokeball"></div>
+            </div>
+          `;
+          st.ringSize = 200;
+          st.holding = false;
+          st.locked = false;
+        },
+        update(st, dt, speed) {
+          if (st.locked) return;
+          if (ptr.down) {
+            st.holding = true;
+            st.ringSize -= 115 * speed * dt;
+            const r = document.getElementById("shrinkRing");
+            if (r) {
+              r.style.width = `${Math.max(30, st.ringSize)}px`;
+              r.style.height = `${Math.max(30, st.ringSize)}px`;
+            }
+            if (st.ringSize <= 48) {
+              st.locked = true;
+              finishMicrogame(false);
+            }
+          }
+        },
+        onUp(st) {
+          if (st.locked || !st.holding) return;
+          st.locked = true;
+          const ok = st.ringSize >= 84 && st.ringSize <= 132;
+          spawnBurst(cw / 2, ch * 0.48, ok ? "#00ff88" : "#ff2a55", 28);
+          finishMicrogame(ok);
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 6. 最終ボス戦：VS ミュウツー（#150）3フェーズ捕獲バトル！
+    // =========================================================================
+    const BOSS_BATTLE = {
+      maxHp: 16,
+      init(st) {
+        const mewtwo = pokeCache.get(150);
+        st.hp = this.maxHp;
+        st.phase = 1; // 1:シャドーボール迎撃&攻撃, 2:10まんボルト連打, 3:マスターボールフリック捕獲!
+        st.mx = 50; st.my = 26;
+        st.tpTimer = 1.4;
+        st.shotTimer = 0.9;
+        st.orbs = [];
+        st.ballThrown = false;
+        st.capturing = false;
+
+        arenaEl.innerHTML = `
+          <div id="bossField" style="position:relative;width:100%;height:100%;overflow:hidden;">
+            <div id="mewtwoWrap" style="position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);cursor:pointer;">
+              <div id="psyShield" style="position:absolute;inset:-14px;border-radius:50%;border:3px solid #e066ff;box-shadow:0 0 22px #b537f2;pointer-events:none;"></div>
+              <img id="mewtwoImg" src="${mewtwo.img}" style="width:142px;height:142px;filter:drop-shadow(0 0 20px #b537f2);pointer-events:none;" />
+            </div>
+            <div id="masterPrompt" style="display:none;position:absolute;bottom:14px;left:0;right:0;text-align:center;">
+              <div style="font-size:13px;font-weight:900;color:var(--yellow);margin-bottom:8px;">⬆ 上へフリックしてマスターボールを投げろ！</div>
+              <div id="masterBallEl" class="pokeball master" style="margin:0 auto;"></div>
+            </div>
+          </div>
+        `;
+        st.field = document.getElementById("bossField");
+        st.mWrap = document.getElementById("mewtwoWrap");
+        st.shieldEl = document.getElementById("psyShield");
+
+        st.mWrap.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          if (st.phase === 3 || st.capturing) return;
+          SE.tap();
+          st.hp--;
+          spawnBurst(ptr.x, ptr.y, "#ffe600", 16);
+          st.mWrap.style.transform = "translate(-50%,-50%) scale(0.88)";
+          setTimeout(() => { if (st.mWrap) st.mWrap.style.transform = "translate(-50%,-50%) scale(1)"; }, 90);
+
+          if (st.hp <= 8 && st.phase === 1) {
+            st.phase = 2;
+            st.shieldEl.style.display = "none";
+            showBanner("バリア破壊！連打！", "ミュウツーを弱らせろ！");
+          }
+          if (st.hp <= 0 && st.phase < 3) {
+            st.hp = 0;
+            st.phase = 3;
+            st.orbs.forEach(o => o.el.remove());
+            st.orbs = [];
+            document.getElementById("masterPrompt").style.display = "block";
+            showBanner("マスターボール！", "上へフリックして捕獲せよ！");
+          }
+          updateBossUI(st);
+        });
+
+        updateBossUI(st);
+      },
+      update(st, dt) {
+        if (st.capturing) return;
+
+        // ミュウツー高速テレポート移動
+        st.tpTimer -= dt;
+        if (st.tpTimer <= 0) {
+          st.tpTimer = st.phase === 3 ? 1.5 : 1.15;
+          st.mx = 24 + Math.random() * 52;
+          st.my = 22 + Math.random() * 24;
+          st.mWrap.style.left = `${st.mx}%`;
+          st.mWrap.style.top = `${st.my}%`;
+        }
+
+        // フェーズ1〜2：シャドーボール攻撃
+        if (st.phase < 3) {
+          st.shotTimer -= dt;
+          if (st.shotTimer <= 0) {
+            st.shotTimer = st.phase === 2 ? 0.85 : 1.1;
+            const orbEl = document.createElement("div");
+            orbEl.style.cssText = "position:absolute;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle,#fff,#9c27b0,#1a0033);border:2px solid #e066ff;box-shadow:0 0 18px #b537f2;transform:translate(-50%,-50%);cursor:pointer;";
+            const orbObj = { el: orbEl, x: st.mx, y: st.my + 6 };
+            orbEl.addEventListener("pointerdown", (e) => {
+              e.stopPropagation();
+              SE.hit();
+              spawnBurst(ptr.x, ptr.y, "#00f5ff", 14);
+              orbEl.remove();
+              st.orbs = st.orbs.filter(x => x !== orbObj);
+            });
+            st.field.appendChild(orbEl);
+            st.orbs.push(orbObj);
+          }
+
+          for (let i = st.orbs.length - 1; i >= 0; i--) {
+            const o = st.orbs[i];
+            o.y += 44 * dt;
+            o.el.style.left = `${o.x}%`;
+            o.el.style.top = `${o.y}%`;
+            if (o.y >= 94) {
+              o.el.remove();
+              st.orbs.splice(i, 1);
+              damagePlayerInBoss();
+              if (state.phase !== "boss") return;
+            }
+          }
+        }
+
+        // フェーズ3：マスターボール飛翔判定
+        if (st.phase === 3 && st.ballThrown) {
+          st.bx += st.bvx * dt;
+          st.by += st.bvy * dt;
+          const bEl = document.getElementById("masterBallEl");
+          if (bEl) {
+            bEl.style.position = "fixed";
+            const sr = shellEl.getBoundingClientRect();
+            bEl.style.left = `${sr.left + (st.bx / 100) * sr.width}px`;
+            bEl.style.top = `${sr.top + (st.by / 100) * sr.height}px`;
+            bEl.style.transform = `translate(-50%,-50%) rotate(${st.by * 14}deg)`;
+          }
+          if (Math.hypot(st.bx - st.mx, st.by - (st.my + 12)) < 22) {
+            st.capturing = true;
+            st.mWrap.style.display = "none";
+            runCaptureAnimation(bEl);
+          } else if (st.by < 5 || st.bx < 0 || st.bx > 100) {
+            // 外してももう一度投げ直せる親切設計
+            st.ballThrown = false;
+            if (bEl) {
+              bEl.style.position = "relative";
+              bEl.style.left = "auto";
+              bEl.style.top = "auto";
+              bEl.style.transform = "none";
+            }
+          }
+        }
+      },
+      onUp(st) {
+        if (st.phase === 3 && !st.ballThrown && !st.capturing && ptr.y - ptr.startY < -20) {
+          SE.throw();
+          st.ballThrown = true;
+          st.bx = 50;
+          st.by = 82;
+          st.bvx = ((ptr.x - ptr.startX) / cw) * 130;
+          st.bvy = -135;
+        }
+      }
+    };
+
+    function runCaptureAnimation(ballEl) {
+      showBanner("カチッ…！", "捕獲判定中…！");
+      [350, 850, 1350].forEach((ms, idx) => {
+        setTimeout(() => {
+          SE.wobble();
+          if (ballEl) ballEl.style.transform = `translate(-50%,-50%) rotate(${idx % 2 === 0 ? -22 : 22}deg)`;
+        }, ms);
+      });
+      setTimeout(() => {
+        spawnBurst(cw / 2, ch * 0.36, "#ffe600", 45);
+        spawnBurst(cw / 2, ch * 0.36, "#00ff88", 40);
+        showJudge("GOTCHA!! 🌟", "#ffe600");
+        winStage();
+      }, 1900);
+    }
+
+    function updateBossUI(st) {
+      const pct = Math.max(0, Math.round((st.hp / BOSS_BATTLE.maxHp) * 100));
+      const labels = ["", "シャドーボール迎撃", "弱らせ連打！", "マスターボール捕獲！"];
+      document.getElementById("bossPhaseLabel").textContent = `👾 MEWTWO #150 [${labels[st.phase]}]`;
+      document.getElementById("bossHpText").textContent = st.phase === 3 ? "CAPTURE READY!" : `HP ${pct}%`;
+      document.getElementById("bossBarFill").style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // 7. ゲーム進行ステート制御（8ラウンド＋スピードアップ＋ミュウツー戦）
+    // =========================================================================
+    const TOTAL_ROUNDS = 8;
+    const state = {
+      phase: "idle",
+      lives: 4,
+      round: 0,
+      speed: 1.0,
+      deck: [],
+      currentMg: null,
+      mgState: {},
+      timeLeft: 0,
+      timeMax: 1
+    };
+
+    function updateHud() {
+      document.getElementById("heartsBox").textContent =
+        "❤️".repeat(Math.max(0, state.lives)) + "🖤".repeat(Math.max(0, 4 - state.lives));
+      document.getElementById("roundBadge").textContent =
+        state.phase === "boss" ? "BOSS: MEWTWO" : `ROUND ${Math.min(state.round, TOTAL_ROUNDS)} / ${TOTAL_ROUNDS}`;
+    }
+
+    function showBanner(main, sub) {
+      const b = document.getElementById("commandBanner");
+      document.getElementById("cmdMain").textContent = main;
+      document.getElementById("cmdSub").textContent = sub;
+      b.classList.remove("mini");
+      b.classList.add("show");
+      setTimeout(() => {
+        if (state.phase === "micro" || state.phase === "boss") b.classList.add("mini");
+      }, 720);
+    }
+
+    function hideBanner() {
+      document.getElementById("commandBanner").classList.remove("show", "mini");
+    }
+
+    function showJudge(txt, col) {
+      const p = document.getElementById("judgePopup");
+      const t = document.getElementById("judgeText");
+      t.textContent = txt;
+      t.style.color = col;
+      p.classList.add("show");
+      setTimeout(() => p.classList.remove("show"), 650);
+    }
+
+    function buildDeck() {
+      const arr = MICROGAMES.map((_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    async function startNewRun() {
+      ensureAudio();
+      await preloadPokedex();
+      SE.tap();
+
+      state.lives = 4;
+      state.round = 0;
+      state.speed = 1.0;
+      state.deck = buildDeck();
+
+      document.getElementById("startScreen").classList.remove("active");
+      document.getElementById("gameOverScreen").classList.remove("active");
+      document.getElementById("clearScreen").classList.remove("active");
+      document.getElementById("bossHud").classList.remove("active");
+      nextRound();
+    }
+
+    function nextRound() {
+      arenaEl.innerHTML = "";
+      hideBanner();
+      document.getElementById("timerWrap").style.opacity = "0";
+
+      if (state.lives <= 0) {
+        state.phase = "over";
+        document.getElementById("gameOverScreen").classList.add("active");
+        return;
+      }
+
+      state.round++;
+      updateHud();
+
+      if (state.round > TOTAL_ROUNDS) {
+        state.phase = "inter";
+        SE.bossWarn();
+        const inter = document.getElementById("interScreen");
+        document.getElementById("interTag").textContent = "WARNING!! LEGENDARY POKÉMON";
+        document.getElementById("interTitle").textContent = "VS ミュウツー!!";
+        document.getElementById("interSub").textContent = "紫のシャドーボールをタップで撃ち落とし、ミュウツーを弱らせて捕獲せよ！";
+        inter.classList.add("active");
+        setTimeout(() => {
+          inter.classList.remove("active");
+          state.phase = "boss";
+          state.mgState = {};
+          updateHud();
+          document.getElementById("bossHud").classList.add("active");
+          BOSS_BATTLE.init(state.mgState);
+          showBanner("弾を消して攻撃！", "弱らせたらマスターボール！");
+        }, 1800);
+        return;
+      }
+
+      const isSpeedUp = state.round === 5;
+      if (isSpeedUp) { state.speed = 1.26; SE.speedUp(); } else { SE.tap(); }
+
+      state.phase = "inter";
+      const inter = document.getElementById("interScreen");
+      document.getElementById("interTag").textContent = isSpeedUp ? "⚡ AGILITY UP!! ⚡" : `STAGE 2 // ROUND ${state.round}`;
+      document.getElementById("interTitle").textContent = isSpeedUp ? "SPEED UP!!" : "READY!";
+      document.getElementById("interSub").textContent = `残りライフ: ${"❤️".repeat(state.lives)}`;
+      inter.classList.add("active");
+
+      setTimeout(() => {
+        inter.classList.remove("active");
+        if (state.deck.length === 0) state.deck = buildDeck();
+        const mg = MICROGAMES[state.deck.pop()];
+        state.currentMg = mg;
+        state.mgState = {};
+        state.timeMax = mg.dur / state.speed;
+        state.timeLeft = state.timeMax;
+        state.phase = "micro";
+        arenaEl.innerHTML = "";
+        mg.init(state.mgState);
+        showBanner(mg.cmd, mg.sub);
+        document.getElementById("timerWrap").style.opacity = "1";
+      }, isSpeedUp ? 1100 : 700);
+    }
+
+    function finishMicrogame(win) {
+      if (state.phase !== "micro") return;
+      state.phase = "inter";
+      hideBanner();
+      document.getElementById("timerWrap").style.opacity = "0";
+
+      if (win) {
+        SE.win();
+        showJudge("GOTCHA!! ✨", "#00ff88");
+      } else {
+        state.lives--;
+        updateHud();
+        SE.miss();
+        shellEl.classList.remove("flash-damage");
+        void shellEl.offsetWidth;
+        shellEl.classList.add("flash-damage");
+        showJudge("MISS!! 💥", "#ff2a55");
+      }
+      setTimeout(nextRound, 820);
+    }
+
+    function damagePlayerInBoss() {
+      state.lives--;
+      updateHud();
+      SE.miss();
+      shellEl.classList.remove("flash-damage");
+      void shellEl.offsetWidth;
+      shellEl.classList.add("flash-damage");
+      if (state.lives <= 0) {
+        state.phase = "over";
+        hideBanner();
+        document.getElementById("bossHud").classList.remove("active");
+        arenaEl.innerHTML = "";
+        document.getElementById("gameOverScreen").classList.add("active");
+      }
+    }
+
+    function winStage() {
+      state.phase = "clear";
+      hideBanner();
+      document.getElementById("bossHud").classList.remove("active");
+      SE.fanfare();
+
+      clearedMask |= 1 << (STAGE_ID - 1);
+      try { localStorage.setItem(STORAGE_MASK_KEY, String(clearedMask)); } catch (e) {}
+
+      const returnUrl = `menu.html?clear=${STAGE_ID}&p=${clearedMask}`;
+      document.getElementById("clearMenuBtn").href = returnUrl;
+      document.getElementById("backMenuTop").href = returnUrl;
+      document.getElementById("cipherCharDisplay").textContent = stageCipherChar || "★(menuから起動で表示)";
+      setTimeout(() => document.getElementById("clearScreen").classList.add("active"), 700);
+    }
+
+    // =========================================================================
+    // 8. ポインター操作＆パーティクル描画ループ
+    // =========================================================================
+    function updatePtr(e) {
+      const sr = shellEl.getBoundingClientRect();
+      const ar = arenaEl.getBoundingClientRect();
+      const nx = e.clientX - sr.left;
+      const ny = e.clientY - sr.top;
+      ptr.dx = nx - ptr.lastX;
+      ptr.dy = ny - ptr.lastY;
+      ptr.x = ptr.lastX = nx;
+      ptr.y = ptr.lastY = ny;
+      ptr.ax = e.clientX - ar.left;
+      ptr.ay = e.clientY - ar.top;
+    }
+
+    shellEl.addEventListener("pointerdown", (e) => {
+      ptr.down = true;
+      const sr = shellEl.getBoundingClientRect();
+      ptr.startX = ptr.lastX = e.clientX - sr.left;
+      ptr.startY = ptr.lastY = e.clientY - sr.top;
+      updatePtr(e);
+      slashTrail.push({ x: ptr.x, y: ptr.y, life: 1 });
+
+      if (state.phase === "micro" && state.currentMg && state.currentMg.onDown) {
+        state.currentMg.onDown(state.mgState);
+      }
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      updatePtr(e);
+      if (ptr.down) slashTrail.push({ x: ptr.x, y: ptr.py || ptr.y, life: 1 });
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (ptr.down) {
+        if (state.phase === "micro" && state.currentMg && state.currentMg.onUp) {
+          state.currentMg.onUp(state.mgState);
+        } else if (state.phase === "boss") {
+          BOSS_BATTLE.onUp(state.mgState);
+        }
+      }
+      ptr.down = false;
+      ptr.dx = 0;
+      ptr.dy = 0;
+    });
+
+    document.getElementById("startBtn").addEventListener("click", startNewRun);
+    document.getElementById("retryBtn").addEventListener("click", startNewRun);
+
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+
+      if (state.phase === "micro" && state.currentMg) {
+        state.timeLeft -= dt;
+        document.getElementById("timerFill").style.transform = `scaleX(${Math.max(0, state.timeLeft / state.timeMax)})`;
+        state.currentMg.update(state.mgState, dt, state.speed);
+        ptr.dx *= 0.25;
+        ptr.dy *= 0.25;
+        if (state.phase === "micro" && state.timeLeft <= 0) {
+          finishMicrogame(Boolean(state.currentMg.survive));
+        }
+      } else if (state.phase === "boss") {
+        BOSS_BATTLE.update(state.mgState, dt);
+      }
+
+      // エフェクト描画
+      fxCtx.clearRect(0, 0, cw, ch);
+
+      for (let i = slashTrail.length - 1; i >= 0; i--) {
+        slashTrail[i].life -= dt * 6;
+        if (slashTrail[i].life <= 0) slashTrail.splice(i, 1);
+      }
+      if (slashTrail.length > 1) {
+        fxCtx.save();
+        fxCtx.lineCap = "round";
+        for (let i = 1; i < slashTrail.length; i++) {
+          const p0 = slashTrail[i - 1], p1 = slashTrail[i];
+          fxCtx.strokeStyle = `rgba(0, 255, 136, ${p1.life * 0.85})`;
+          fxCtx.lineWidth = p1.life * 9;
+          fxCtx.beginPath();
+          fxCtx.moveTo(p0.x, p0.y);
+          fxCtx.lineTo(p1.x, p1.y);
+          fxCtx.stroke();
+        }
+        fxCtx.restore();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.14;
+        p.life -= dt * 2.1;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        fxCtx.globalAlpha = p.life;
+        fxCtx.fillStyle = p.color;
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+      fxCtx.globalAlpha = 1;
+
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
